@@ -12,7 +12,7 @@
 
 - 端点：`https://hongguoduanju.com` 公开页降级；完整数据走 App 接口 `api5-normal-sinfonlineb.fqnovel.com`（设备注册 `log.snssdk.com`），播放资源经 `qznovelvod` 等动态域名（模块声明 `dynamicHosts` 并动态放行）。
 - 结果：**可用**。categories、list、search 保持公开接口；detail 通过 App 接口返回完整剧集（实测《一品布衣5：入蜀篇》99 集，公开页仅 3 集）；resolve 由 App 多清晰度模型返回 1080/720/540/480/360 多档 CENC MP4 线路并随线路返回 `cencKey`；官网公开页仍作为注册/接口失败时的降级路径（此时仅预览集与 360P）；danmaku 分页取回有效弹幕。全片 CENC 解密经 ffmpeg 校验通过。
-- 依赖：无需账号；设备号按模块缓存持久化，签名算法属公开接口协议的独立实现，不含上游脚本代码；接口字段变化时自动降级并在客户端提示可切换其他线路。
+- 依赖：无需账号；设备号按模块缓存持久化，签名算法按公开接口协议实现；接口字段变化时自动降级并在客户端提示可切换其他线路。
 
 ## taiquan（泰圈）v1.0.1
 
