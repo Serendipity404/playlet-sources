@@ -18,7 +18,7 @@ python3 scripts/verify_catalog.py
 python3 tests/run_fixtures.py
 ```
 
-第一条命令使用固定的 Ed25519 公钥检查两个目录，按 `modules/` 与 [发布元数据](spec/release.json) 重算签名内容，核对所有文件副本和 `catalogs/SHA256SUMS`。第二条命令用 [测试工具](tests/harness.mjs) 运行全部 19 份离线样例，不访问站点。CI 在推送和拉取请求中执行相同检查。离线样例通过不能证明站点当前可用。公开站源近期实测见 [tests/availability-public-a.md](tests/availability-public-a.md)。
+第一条命令使用固定的 Ed25519 公钥检查两个目录，按 `modules/` 与 [发布元数据](spec/release.json) 重算签名内容，核对所有文件副本和 `catalogs/SHA256SUMS`。第二条命令用 [测试工具](tests/harness.mjs) 运行全部 19 份离线样例，不访问站点。发布前同样执行这两项检查。离线样例通过不能证明站点当前可用。公开站源近期实测见 [tests/availability-public-a.md](tests/availability-public-a.md)。
 
 ## 修改站源与记录变更
 
