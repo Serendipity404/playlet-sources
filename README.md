@@ -2,6 +2,8 @@
 
 Playlet 通过两个独立的签名目录分发站源。每个站源包含 `manifest.json` 和 `main.js`。客户端先验签，再按目录中的相对路径下载文件并核对摘要。
 
+签名目录随仓库 `main` 分支热更新，历史版本与对应目录快照见 [Releases](https://github.com/Serendipity404/playlet-sources/releases)。
+
 | 频道 | 目录入口 | 范围 |
 | --- | --- | --- |
 | 公开 | [catalogs/public.json](catalogs/public.json) | 默认提供 6 个站源，分别为 guipian、hanxiaoquan、hongguo、ikanbot、sorani、taiquan |
