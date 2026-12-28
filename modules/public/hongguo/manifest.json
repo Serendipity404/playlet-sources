@@ -1,7 +1,7 @@
 {
   "id": "hongguo",
   "name": "红果短剧",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "apiVersion": 1,
   "adult": false,
   "continuousFeed": true,
@@ -9,11 +9,20 @@
   "hosts": [
     "hongguoduanju.com",
     "www.hongguoduanju.com",
-    "*.qznovelvod.com"
+    "log.snssdk.com",
+    "api5-normal-sinfonlineb.fqnovel.com",
+    "api5-normal-sinfonlinea.fqnovel.com",
+    "api5-normal.fqnovel.com",
+    "reading.snssdk.com",
+    "mssdk.zijieapi.com",
+    "*.qznovelvod.com",
+    "*.fqnovelvod.com",
+    "*.douyinvod.com"
   ],
   "capabilities": [
     "search",
     "danmaku",
+    "dynamicHosts",
     "continuousFeed"
   ]
 }

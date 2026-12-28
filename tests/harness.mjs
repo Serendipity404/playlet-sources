@@ -106,10 +106,34 @@ function bytesArg(ctx, i) {
 }
 
 function makeCrypto() {
+  const hexBuf = s => Buffer.from(String(s || ''), 'hex');
+  const digestHex = (alg, hex) => nodeCrypto.createHash(alg).update(hexBuf(hex)).digest('hex');
   const out = {
     md5: s => nodeCrypto.createHash('md5').update(String(s)).digest('hex'),
     sha1: s => nodeCrypto.createHash('sha1').update(String(s)).digest('hex'),
     sha256: s => nodeCrypto.createHash('sha256').update(String(s)).digest('hex'),
+    md5Hex: hex => digestHex('md5', hex),
+    sha256Hex: hex => digestHex('sha256', hex),
+    sha512Hex: hex => digestHex('sha512', hex),
+    sm3Hex: hex => digestHex('sm3', hex),
+    hexToUtf8: hex => hexBuf(hex).toString('utf8'),
+    utf8ToHex: text => Buffer.from(String(text || ''), 'utf8').toString('hex'),
+    base64ToHex: b64 => Buffer.from(String(b64 || ''), 'base64').toString('hex'),
+    hexToBase64: hex => hexBuf(hex).toString('base64'),
+    aesCbcEncryptRawHex: (key, iv, data) => {
+      const k = hexBuf(key), v = hexBuf(iv), d = hexBuf(data);
+      if (k.length !== 16 || v.length !== 16 || !d.length || d.length % 16 !== 0) return '';
+      const c = nodeCrypto.createCipheriv('aes-128-cbc', k, v);
+      c.setAutoPadding(false);
+      return Buffer.concat([c.update(d), c.final()]).toString('hex');
+    },
+    aesCbcDecryptRawHex: (key, iv, data) => {
+      const k = hexBuf(key), v = hexBuf(iv), d = hexBuf(data);
+      if (k.length !== 16 || v.length !== 16 || !d.length || d.length % 16 !== 0) return '';
+      const c = nodeCrypto.createDecipheriv('aes-128-cbc', k, v);
+      c.setAutoPadding(false);
+      return Buffer.concat([c.update(d), c.final()]).toString('hex');
+    },
     hmac: (alg, key, msg) => nodeCrypto.createHmac(String(alg || 'sha256').toLowerCase(), bytesArg(makeCrypto, 1)).update(bytesArg(makeCrypto, 2)).digest('hex'),
     base64Encode: v => (Buffer.isBuffer(v) ? v : Buffer.from(String(v), 'utf8')).toString('base64'),
     base64Decode: s => Buffer.from(String(s), 'base64').toString('utf8'),
@@ -118,7 +142,7 @@ function makeCrypto() {
     aesEncrypt: () => { throw new Error('aesEncrypt not available in node harness'); },
     aesDecrypt: () => { throw new Error('aesDecrypt not available in node harness'); },
     rsaEncrypt: () => { throw new Error('rsaEncrypt not available in node harness'); },
-    randomHex: n => nodeCrypto.randomBytes((n || 16) / 2).toString('hex'),
+    randomHex: n => nodeCrypto.randomBytes(n || 16).toString('hex'),
     uuid: () => nodeCrypto.randomUUID(),
   };
   return out;

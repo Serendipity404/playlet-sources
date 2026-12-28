@@ -81,6 +81,18 @@
           ]
         }
       }
+    },
+    {
+      "match": "^https://log\\.snssdk\\.com/service/2/device_register/\\?",
+      "body": "{\"device_id\": \"1234567890123456789\", \"install_id\": \"2234567890123456789\"}"
+    },
+    {
+      "match": "^https://api5-normal-sinfonlineb\\.fqnovel\\.com/novel/player/video_detail/v1/\\?",
+      "body": "{\"code\": 0, \"data\": {\"video_data\": {\"series_id\": \"7722809479158999999\", \"series_id_str\": \"7722809479158999999\", \"series_name\": \"移动端完整测试剧\", \"series_cover\": \"https://img.example/mobile.jpg\", \"series_intro\": \"移动端测试简介\", \"episode_cnt\": 5, \"tags\": [\"古装\", \"测试\"], \"video_list\": [{\"vid\": \"7722811541648591901\", \"vid_index\": 1}, {\"vid\": \"7722811541648591902\", \"vid_index\": 2}, {\"vid\": \"7722811541648591903\", \"vid_index\": 3}, {\"vid\": \"7722811541648591904\", \"vid_index\": 4}, {\"vid\": \"7722811541648591905\", \"vid_index\": 5}]}}}"
+    },
+    {
+      "match": "^https://api5-normal-sinfonlineb\\.fqnovel\\.com/reading/bookapi/video_tab/multi_video_model/v1/\\?.*video_id=7722811541648591901",
+      "body": "{\"code\": 0, \"data\": {\"video_model\": {\"video_duration\": 120, \"key_seed\": \"\", \"video_list\": [{\"video_meta\": {\"definition\": \"720p\", \"vheight\": 720, \"vwidth\": 1280, \"format\": \"mp4\"}, \"main_url\": \"https://media.example/720.mp4\", \"encrypt_info\": {\"encrypt\": false}}, {\"video_meta\": {\"definition\": \"1080p\", \"vheight\": 1080, \"vwidth\": 1920, \"format\": \"mp4\"}, \"main_url\": \"https://media.example/1080.mp4\", \"encrypt_info\": {\"encrypt\": false}}]}}}"
     }
   ],
   "tests": [
@@ -162,6 +174,55 @@
         }
       },
       "assert": "if (!Array.isArray(data.items) || data.items.length !== 2) throw new Error('bad danmaku count'); if (data.items[0].timeMs !== 1500 || data.items[0].text !== '前方高能') throw new Error('bad danmaku item'); if (data.items[1].text !== '好看' || data.items[1].timeMs !== 3200) throw new Error('bad second danmaku');"
+    },
+    {
+      "action": "detail",
+      "name": "移动端详情返回完整剧集",
+      "params": {
+        "id": "7722809479158999999"
+      },
+      "assert": "if (data.drama.title !== '移动端完整测试剧') throw new Error('bad mobile title'); if (data.chapters.length !== 5) throw new Error('expect 5 chapters, got '+data.chapters.length); if (data.chapters[4].number !== 5 || data.chapters[0].id !== 'ep-1-7722811541648591901') throw new Error('bad mobile chapters');"
+    },
+    {
+      "action": "resolve",
+      "name": "移动端播放模型返回多清晰度",
+      "params": {
+        "drama": {
+          "dramaId": "7722809479158999999"
+        },
+        "chapter": {
+          "id": "ep-1-7722811541648591901"
+        }
+      },
+      "assert": "if (!Array.isArray(data.qualities) || data.qualities.join(',') !== '1080,720') throw new Error('bad qualities '+JSON.stringify(data.qualities)); if (data.quality !== 1080 || data.url !== 'https://media.example/1080.mp4') throw new Error('bad default route '+data.url); if (data.routes.length !== 2) throw new Error('bad route count');"
+    },
+    {
+      "action": "resolve",
+      "name": "移动端按请求清晰度选路",
+      "params": {
+        "drama": {
+          "dramaId": "7722809479158999999"
+        },
+        "chapter": {
+          "id": "ep-1-7722811541648591901"
+        },
+        "quality": 720
+      },
+      "assert": "if (data.quality !== 720 || data.url !== 'https://media.example/720.mp4') throw new Error('bad 720 route '+data.url);"
+    },
+    {
+      "action": "resolve",
+      "name": "移动端不支持的清晰度回退最高档并提示",
+      "params": {
+        "drama": {
+          "dramaId": "7722809479158999999"
+        },
+        "chapter": {
+          "id": "ep-1-7722811541648591901"
+        },
+        "quality": 1440
+      },
+      "assert": "if (data.quality !== 1080 || !data.warning) throw new Error('bad fallback route');"
     }
   ]
 }

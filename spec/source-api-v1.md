@@ -96,6 +96,12 @@
 - `crypto`: `md5`, `sha1`, `sha256`, `hmac(alg, key, msg)`,
   `base64Encode`, `base64Decode`, `base64UrlEncode`, `base64UrlDecode`,
   `aesEncrypt`, `aesDecrypt`, `rsaEncrypt`, `randomHex`, `uuid`.
+  字节安全的扩展原语（输入/输出用十六进制字符串表示原始字节，避免二进制串被 UTF-8 改写）：
+  `md5Hex(hex)`, `sha256Hex(hex)`, `sha512Hex(hex)`, `sm3Hex(hex)` 返回小写十六进制摘要；
+  `hexToUtf8(hex)`, `utf8ToHex(text)`, `base64ToHex(base64)`, `hexToBase64(hex)`；
+  `aesCbcEncryptRawHex(keyHex, ivHex, dataHex)` 与 `aesCbcDecryptRawHex(keyHex, ivHex, dataHex)`
+  执行无填充 AES-CBC（输入须为 16 字节倍数，非法输入返回空串）。
+  新增原语不引入新的网络权限：请求仍须经 `http.request`、`manifest.hosts` 与 `dynamicHosts` 校验。
 - `cookie.get(host)`, `cookie.set(host, value)`, `cookie.clear(host)`.
 - `cache.get(key)`, `cache.set(key, value, ttlSeconds?)`, `cache.delete(key)`.
 - `host.allowHost(pattern)`, `host.now()`, `host.log(...)`.

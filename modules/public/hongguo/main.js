@@ -418,6 +418,12 @@ function hgDetail(params) {
   var rawId = params.id != null ? params.id : params.dramaId;
   var seriesId = hgLocalId(rawId);
   if (!hgNumeric(seriesId)) throw SourceError("not_found", "剧集 ID 无效");
+  if (hgNumeric(seriesId)) {
+    try {
+      var mobile = hgMobileDetail(seriesId);
+      if (mobile && mobile.chapters && mobile.chapters.length) return mobile;
+    } catch (errMobile) {}
+  }
   var url = HG_BASE + "/detail?series_id=" + encodeURIComponent(seriesId);
   var html = hgGetText(url, {
     "Referer": HG_BASE + "/",
@@ -816,6 +822,13 @@ function hgResolve(params) {
   if (!hgNumeric(seriesId) || !videoId) {
     throw SourceError("not_found", "播放信息无效，请刷新详情后重试");
   }
+  if (hgNumeric(seriesId) && hgNumeric(videoId)) {
+    try {
+      var mobileResult = hgMobileResolve(seriesId, videoId, params);
+      mobileResult.danmakuId = videoId;
+      return mobileResult;
+    } catch (errMobile) {}
+  }
   var referer = HG_BASE + "/";
   var playerUrl = parsed.pageUrl;
   if (!/^https?:\/\//i.test(playerUrl) || playerUrl.indexOf("hongguoduanju.com") < 0) {
@@ -967,6 +980,632 @@ function hgDanmaku(params) {
     start = Math.max(start + 1, Math.ceil(nextMs / 1000));
   }
   return { items: items };
+}
+
+var HG_APP_BASE = "https://api5-normal-sinfonlineb.fqnovel.com";
+var HG_REGISTER_URL = "https://log.snssdk.com/service/2/device_register/";
+var HG_MOBILE_REFERER = "https://novel.snssdk.com/";
+var HG_APP_UA = "com.phoenix.read/74532 (Linux; U; Android 16; zh_CN; 25053RT47C; Build/BP2A.250605.031.A3; Cronet/TTNetVersion:04657795 2026-01-23 QuicVersion:c67e9834 2025-09-08)";
+var HG_PLAYBACK_UA = "com.phoenix.read/74532 (Linux; U; Android 12; zh_CN_#Hans; PGT-AN10; Build/V417IR;tt-ok/3.12.13.20)";
+var HG_MASK64 = BigInt("0xffffffffffffffff");
+var HG_ARGUS = null;
+var HG_SPADE_SALT = "4dd4c2e6b83162090e52b3c7a6733ba41cb2462b829ab58a196b39db57177524f49baf7f08e8d68d26a72e37c1a95a2f1f05a51892aef2949732b62a38aadd58";
+
+function hgHexBytes(hex) {
+  var text = String(hex == null ? "" : hex);
+  if (text.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(text)) return [];
+  var out = [];
+  for (var i = 0; i < text.length; i += 2) out.push(parseInt(text.slice(i, i + 2), 16));
+  return out;
+}
+
+function hgBytesHex(bytes) {
+  var out = "";
+  for (var i = 0; i < bytes.length; i++) {
+    var part = (bytes[i] & 255).toString(16);
+    out += part.length === 1 ? "0" + part : part;
+  }
+  return out;
+}
+
+function hgUtf8Bytes(text) {
+  return hgHexBytes(crypto.utf8ToHex(String(text == null ? "" : text)));
+}
+
+function hgUtf8String(bytes) {
+  return crypto.hexToUtf8(hgBytesHex(bytes));
+}
+
+function hgMd5Bytes(bytes) { return hgHexBytes(crypto.md5Hex(hgBytesHex(bytes))); }
+function hgSha512Bytes(bytes) { return hgHexBytes(crypto.sha512Hex(hgBytesHex(bytes))); }
+function hgSm3Bytes(bytes) { return hgHexBytes(crypto.sm3Hex(hgBytesHex(bytes))); }
+function hgB64Bytes(bytes) { return crypto.hexToBase64(hgBytesHex(bytes)); }
+function hgBytesB64(text) { var out = hgDecodeBase64(text); return out === null ? [] : out; }
+function hgAesEncryptBytes(key, iv, data) {
+  return hgHexBytes(crypto.aesCbcEncryptRawHex(hgBytesHex(key), hgBytesHex(iv), hgBytesHex(data)));
+}
+function hgAesDecryptBytes(key, iv, data) {
+  return hgHexBytes(crypto.aesCbcDecryptRawHex(hgBytesHex(key), hgBytesHex(iv), hgBytesHex(data)));
+}
+
+function hgConcat() {
+  var out = [];
+  for (var i = 0; i < arguments.length; i++) {
+    var part = arguments[i];
+    for (var j = 0; j < part.length; j++) out.push(part[j] & 255);
+  }
+  return out;
+}
+
+function hgPad16(data) {
+  var padding = 16 - (data.length % 16);
+  var out = data.slice();
+  for (var i = 0; i < padding; i++) out.push(padding);
+  return out;
+}
+
+function hgU32le(data, offset) {
+  return ((data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16) | (data[offset + 3] << 24)) >>> 0);
+}
+
+function hgReadU64(data, offset) {
+  return BigInt(hgU32le(data, offset)) | (BigInt(hgU32le(data, offset + 4)) << BigInt(32));
+}
+
+function hgWriteU64(data, offset, value) {
+  var low = Number(value & BigInt("0xffffffff"));
+  var high = Number(value >> BigInt(32));
+  for (var i = 0; i < 4; i++) {
+    data[offset + i] = (low >>> (8 * i)) & 255;
+    data[offset + 4 + i] = (high >>> (8 * i)) & 255;
+  }
+}
+
+function hgRotl64(value, bits) {
+  var shift = ((bits % 64) + 64) % 64;
+  if (shift === 0) return value;
+  return ((value << BigInt(shift)) | (value >> BigInt(64 - shift))) & HG_MASK64;
+}
+
+function hgRotl8(value, bits) {
+  value &= 255;
+  return ((value << bits) | (value >>> (8 - bits))) & 255;
+}
+
+function hgReverse8(value) {
+  var out = 0;
+  for (var bit = 0; bit < 8; bit++) out = (out << 1) | ((value >>> bit) & 1);
+  return out;
+}
+
+function hgPopCount(value) {
+  var count = 0;
+  for (; value > 0; value >>>= 1) count += value & 1;
+  return count;
+}
+
+function hgAppendVarint(out, value) {
+  var n = Number(value);
+  while (n >= 128) {
+    out.push((n % 128) | 128);
+    n = Math.floor(n / 128);
+  }
+  out.push(n);
+}
+
+function hgVarintField(out, field, value) {
+  hgAppendVarint(out, field * 8);
+  hgAppendVarint(out, value);
+}
+
+function hgBytesField(out, field, value) {
+  hgAppendVarint(out, field * 8 + 2);
+  hgAppendVarint(out, value.length);
+  for (var i = 0; i < value.length; i++) out.push(value[i]);
+}
+
+function hgArgusSetup() {
+  if (HG_ARGUS !== null) return HG_ARGUS;
+  var key = hgHexBytes("ac1adaae95a7af94a5114ab3b3a97dd80050aa0a39314c40528caec95256c28c");
+  var derived = hgSm3Bytes(hgConcat(key, [0x3c, 0xcc, 0x56, 0x7b], key));
+  var rounds = [];
+  for (var i = 0; i < 4; i++) rounds.push(hgReadU64(derived, i * 8));
+  var magic = BigInt("0x3dc94c3a046d678b");
+  for (var index = 4; index < 72; index++) {
+    var mixed = hgRotl64(rounds[index - 1], -3) ^ rounds[index - 3];
+    mixed ^= hgRotl64(mixed, -1);
+    var bit = (magic >> BigInt((index - 4) % 62)) & BigInt(1);
+    rounds.push(((~rounds[index - 4]) & HG_MASK64) ^ mixed ^ bit ^ BigInt(3));
+  }
+  HG_ARGUS = {
+    rounds: rounds,
+    aesKeyHex: hgBytesHex(hgMd5Bytes(key.slice(0, 16))),
+    ivHex: hgBytesHex(hgMd5Bytes(key.slice(16, 32)))
+  };
+  return HG_ARGUS;
+}
+
+function hgArgusSeal(message) {
+  var material = hgArgusSetup();
+  var data = hgPad16(message);
+  for (var offset = 0; offset < data.length; offset += 16) {
+    var left = hgReadU64(data, offset);
+    var right = hgReadU64(data, offset + 8);
+    for (var r = 0; r < material.rounds.length; r++) {
+      var next = left ^ (hgRotl64(right, 1) & hgRotl64(right, 8)) ^ hgRotl64(right, 2) ^ material.rounds[r];
+      left = right;
+      right = next;
+    }
+    hgWriteU64(data, offset, left);
+    hgWriteU64(data, offset + 8, right);
+  }
+  var xor = [0xd0, 0x4f, 0xfd, 0xff, 0xd0, 0x4f, 0xfd, 0xff];
+  for (var x = 0; x < data.length; x++) data[x] ^= xor[x % 8];
+  var reversed = hgConcat(xor, data).reverse();
+  var container = hgPad16(hgConcat([0xa6, 0xe7, 0x83, 0xee, 0x70, 0x01, 0x10, 0x09, 0x18], reversed, [0x56, 0x7b]));
+  var encrypted = hgHexBytes(crypto.aesCbcEncryptRawHex(material.aesKeyHex, material.ivHex, hgBytesHex(container)));
+  return hgB64Bytes(hgConcat([0x3c, 0xcc], encrypted));
+}
+
+function hgPlayerArgus(query, body, timestamp, deviceId, nonce) {
+  var bodyHash = body === null ? hgSm3Bytes(new Array(16).fill(0)) : hgSm3Bytes(hgMd5Bytes(hgUtf8Bytes(body)));
+  var queryHash = hgSm3Bytes(hgUtf8Bytes(query));
+  var counters = [];
+  hgVarintField(counters, 1, 1);
+  hgVarintField(counters, 2, 1);
+  hgVarintField(counters, 3, 1);
+  hgVarintField(counters, 7, 3348294860);
+  var env = [];
+  hgBytesField(env, 1, hgUtf8Bytes("25053RT47C"));
+  hgBytesField(env, 2, hgUtf8Bytes("16"));
+  hgBytesField(env, 3, hgUtf8Bytes("update_64"));
+  hgVarintField(env, 4, 2147483648);
+  var msg = [];
+  hgVarintField(msg, 1, 0x20200929 * 2);
+  hgVarintField(msg, 2, 2);
+  hgVarintField(msg, 3, hgU32le(nonce, 6) & 0x7fffffff);
+  hgBytesField(msg, 4, hgUtf8Bytes("8662"));
+  hgBytesField(msg, 5, hgUtf8Bytes(deviceId));
+  hgBytesField(msg, 6, hgUtf8Bytes("1611921764"));
+  hgBytesField(msg, 7, hgUtf8Bytes("7.4.5.32"));
+  hgBytesField(msg, 8, hgUtf8Bytes("v04.07.01-ml-android"));
+  hgVarintField(msg, 9, 135135744);
+  hgBytesField(msg, 10, new Array(8).fill(0));
+  hgVarintField(msg, 11, 0);
+  hgVarintField(msg, 12, timestamp * 2);
+  hgBytesField(msg, 13, bodyHash.slice(0, 6));
+  hgBytesField(msg, 14, queryHash.slice(0, 6));
+  hgBytesField(msg, 15, counters);
+  hgBytesField(msg, 16, []);
+  hgBytesField(msg, 20, hgUtf8Bytes("none"));
+  hgVarintField(msg, 21, 738);
+  hgBytesField(msg, 23, env);
+  hgVarintField(msg, 25, 2);
+  return hgArgusSeal(msg);
+}
+
+function hgLadon(aid, timestamp, prefix, suffix) {
+  var digest = hgUtf8Bytes(hgBytesHex(hgMd5Bytes(hgConcat(prefix, hgUtf8Bytes(aid)))));
+  var left = hgReadU64(digest, 0);
+  var right = hgReadU64(digest, 8);
+  var queue = [hgReadU64(digest, 16), hgReadU64(digest, 24)];
+  var keys = [];
+  for (var index = 0; index < 34; index++) {
+    keys.push(left);
+    var mixed = ((hgRotl64(right, -8) + left) & HG_MASK64) ^ BigInt(index);
+    queue.push(mixed);
+    left = mixed ^ hgRotl64(left, 3);
+    right = queue.shift();
+  }
+  var data = hgPad16(hgUtf8Bytes(timestamp + "-1611921764-" + suffix));
+  for (var offset = 0; offset < data.length; offset += 16) {
+    var blockLeft = hgReadU64(data, offset);
+    var blockRight = hgReadU64(data, offset + 8);
+    for (var k = 0; k < keys.length; k++) {
+      blockRight = keys[k] ^ ((blockLeft + hgRotl64(blockRight, -8)) & HG_MASK64);
+      blockLeft = blockRight ^ hgRotl64(blockLeft, 3);
+    }
+    hgWriteU64(data, offset, blockLeft);
+    hgWriteU64(data, offset + 8, blockRight);
+  }
+  return hgB64Bytes(hgConcat(prefix, data));
+}
+
+function hgSignPlayer(rawQuery, body, aid, deviceId, nowMs, nonce) {
+  var stamp = Math.floor(nowMs / 1000) >>> 0;
+  var headers = {};
+  var queryHash = hgMd5Bytes(hgUtf8Bytes(rawQuery));
+  var payload = new Array(20).fill(0);
+  for (var i = 0; i < 4; i++) payload[i] = queryHash[i];
+  if (body !== null) {
+    var bodyHash = hgMd5Bytes(hgUtf8Bytes(body));
+    for (var b = 0; b < 4; b++) payload[4 + b] = bodyHash[b];
+    headers["X-SS-STUB"] = hgBytesHex(bodyHash).toUpperCase();
+  }
+  var stamps = [0, 6, 11, 28];
+  for (var s = 0; s < stamps.length; s++) payload[12 + s] = stamps[s];
+  payload[16] = (stamp >>> 24) & 255;
+  payload[17] = (stamp >>> 16) & 255;
+  payload[18] = (stamp >>> 8) & 255;
+  payload[19] = stamp & 255;
+  var key = [0x44, 0xb9, 0xb9, 0xd9, 0xa4, 0xae, 0xf9, 0xfc, 0xa4, 0x93, 0xaa, 0x75, 0x7c, 0xa3, 0xc2, 0xc4, 0xa4, 0x96, 0x93, 0x8f];
+  for (var x = 0; x < 20; x++) payload[x] ^= key[x];
+  for (var y = 0; y < 20; y++) {
+    var mixed = hgRotl8(payload[y], 4) ^ payload[(y + 1) % 20];
+    payload[y] = hgReverse8(mixed) ^ 0xff ^ 20;
+  }
+  headers["X-Khronos"] = String(stamp);
+  headers["X-Gorgon"] = "8404401c0000" + hgBytesHex(payload);
+  headers["X-SS-Req-Ticket"] = String(nowMs);
+  headers["X-Argus"] = hgPlayerArgus(rawQuery, body, stamp, deviceId, nonce);
+  headers["X-Ladon"] = hgLadon(String(aid), stamp, nonce.slice(2, 6), String(aid));
+  return headers;
+}
+
+function hgEncodeQuery(params) {
+  var parts = [];
+  var keys = Object.keys(params || {});
+  for (var i = 0; i < keys.length; i++) {
+    parts.push(encodeURIComponent(keys[i]) + "=" + encodeURIComponent(String(params[keys[i]] == null ? "" : params[keys[i]])));
+  }
+  return parts.join("&");
+}
+
+function hgUuid() {
+  var raw = crypto.randomHex(16);
+  return raw.slice(0, 8) + "-" + raw.slice(8, 12) + "-4" + raw.slice(13, 16) + "-a" + raw.slice(17, 20) + "-" + raw.slice(20, 32);
+}
+
+function hgAppQuery(deviceId, installId) {
+  return {
+    aid: "8662", app_name: "novelread", version_code: "74532", version_name: "7.4.5.32",
+    manifest_version_code: "74532", update_version_code: "74532", channel: "update_64",
+    device_platform: "android", os: "android", ssmix: "a", device_type: "25053RT47C",
+    device_brand: "Redmi", language: "zh", os_api: "36", os_version: "16",
+    resolution: "1280*2772", dpi: "520", ac: "wifi", device_id: deviceId, iid: installId
+  };
+}
+
+function hgDeviceFromCache() {
+  try {
+    var raw = cache.get("hgMobileDevice");
+    if (raw === null || raw === undefined || raw === "") return null;
+    var state = JSON.parse(String(raw));
+    if (state && hgNumeric(state.deviceId) && hgNumeric(state.installId) && state.deviceId !== "0" && state.installId !== "0") return state;
+  } catch (err) {}
+  return null;
+}
+
+function hgRegisterDevice() {
+  var query = hgAppQuery("", "");
+  delete query.device_id;
+  delete query.iid;
+  delete query.aid;
+  query.aid = "8662";
+  query.req_id = hgUuid();
+  var now = Date.now();
+  query._rticket = String(now);
+  var header = {
+    display_name: "红果免费短剧", aid: 8662, app_version: "7.4.5.32", version_code: 74532,
+    manifest_version_code: 74532, update_version_code: 74532, channel: "update_64",
+    package: "com.phoenix.read", app_language: "zh", os: "Android", os_version: "16", os_api: 36,
+    device_model: "25053RT47C", device_brand: "Redmi", device_manufacturer: "Xiaomi", cpu_abi: "arm64-v8a",
+    density_dpi: 520, display_density: "xxhdpi", resolution: "2772x1280", language: "zh", timezone: 8,
+    access: "wifi", openudid: crypto.randomHex(8), clientudid: hgUuid(), cdid: hgUuid(), region: "CN",
+    tz_name: "Asia/Shanghai", tz_offset: 28800, sim_region: "cn", device_platform: "android",
+    not_request_sender: 0, is_system_app: 0, sdk_flavor: "china", rom: "OS2.0", rom_version: "BP2A.250605.031.A3"
+  };
+  var body = JSON.stringify({ magic_tag: "ss_app_log", header: header, _gen_time: now });
+  var response;
+  try {
+    response = http.request({
+      method: "POST",
+      url: HG_REGISTER_URL + "?" + hgEncodeQuery(query),
+      headers: { "User-Agent": HG_APP_UA, "Accept": "application/json", "Content-Type": "application/json; charset=utf-8" },
+      body: body, timeoutMs: 20000, responseType: "text", maxRedirects: 5
+    });
+  } catch (err) {
+    throw SourceError("network_error", "红果设备注册请求失败，请检查网络后重试");
+  }
+  var status = response && response.status ? response.status : 0;
+  if (status < 200 || status >= 300) {
+    throw SourceError("upstream_changed", "红果设备注册接口返回 HTTP " + status);
+  }
+  var result;
+  try { result = JSON.parse(String(response.body || "")); } catch (err) { throw SourceError("parse_error", "红果设备注册返回内容无效"); }
+  var deviceId = hgFirst(result.device_id_str, result.device_id, result.data && result.data.device_id_str, result.data && result.data.device_id);
+  var installId = hgFirst(result.install_id_str, result.install_id, result.data && result.data.install_id_str, result.data && result.data.install_id);
+  if (!hgNumeric(deviceId) || !hgNumeric(installId) || deviceId === "0" || installId === "0") {
+    throw SourceError("upstream_changed", "红果设备注册未返回有效设备号");
+  }
+  var state = { deviceId: deviceId, installId: installId };
+  cache.set("hgMobileDevice", JSON.stringify(state));
+  return state;
+}
+
+function hgEnsureDevice() {
+  var state = hgDeviceFromCache();
+  if (state !== null) return state;
+  return hgRegisterDevice();
+}
+
+function hgAppRequest(method, path, extra, payload) {
+  var state = hgEnsureDevice();
+  var query = hgAppQuery(state.deviceId, state.installId);
+  var extraKeys = Object.keys(extra || {});
+  for (var i = 0; i < extraKeys.length; i++) query[extraKeys[i]] = extra[extraKeys[i]];
+  var body = payload === null || payload === undefined ? null : JSON.stringify(payload);
+  var now = Date.now();
+  query._rticket = String(now);
+  var rawQuery = hgEncodeQuery(query);
+  var address = HG_APP_BASE + path;
+  var headers = {
+    "User-Agent": HG_APP_UA, "Accept": "application/json",
+    "X-XS-From-Web": "0", "Sdk-Version": "2"
+  };
+  var nonce = hgHexBytes(crypto.randomHex(11));
+  var signed = hgSignPlayer(rawQuery, body, "8662", state.deviceId, now, nonce);
+  var signedKeys = Object.keys(signed);
+  for (var s = 0; s < signedKeys.length; s++) headers[signedKeys[s]] = signed[signedKeys[s]];
+  if (body !== null) headers["Content-Type"] = "application/json; charset=utf-8";
+  var response;
+  try {
+    response = http.request({
+      method: method, url: address + "?" + rawQuery, headers: headers,
+      body: body === null ? "" : body, timeoutMs: 20000, responseType: "text"
+    });
+  } catch (err) {
+    throw SourceError("network_error", "红果 App 接口请求失败，请检查网络后重试");
+  }
+  var status = response && response.status ? response.status : 0;
+  if (status < 200 || status >= 300) {
+    throw SourceError("upstream_changed", "红果 App 接口返回 HTTP " + status);
+  }
+  var text = String(response.body || "");
+  if (!text) throw SourceError("upstream_changed", "红果 App 接口返回空响应");
+  var result;
+  try { result = JSON.parse(text); } catch (err) { throw SourceError("parse_error", "红果 App 接口返回内容无法解析"); }
+  var code = hgFirst(result.code, result.Code, result.status_code, result.BaseResp && result.BaseResp.StatusCode);
+  if (code !== "" && code !== "0") {
+    throw SourceError("upstream_changed", "红果 App 接口错误（" + code + "）");
+  }
+  return result;
+}
+
+function hgU32Bean(value) {
+  var out = [value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255];
+  return out;
+}
+
+function hgMobileContentKey(value) {
+  var raw = hgBytesB64(value);
+  if (raw.length < 3 || raw.length > 1024) throw new Error("invalid media key");
+  var tagLength = (raw[0] ^ raw[1] ^ raw[2]) - 48;
+  var contentLength = raw.length - tagLength - 1;
+  if (tagLength < 1 || contentLength < 33 || contentLength >= raw.length) throw new Error("invalid media key layout");
+  var seed = raw[raw.length - tagLength - 2] ^ raw[raw.length - tagLength - 1];
+  var tag = "";
+  for (var i = 0; i < tagLength; i++) tag += String.fromCharCode(raw[raw.length - tagLength + i] ^ seed);
+  if (tag === "app_v2" || tag === "web_v2") throw new Error("unsupported media key version");
+  var decoded = [];
+  var previousEven = 250;
+  var previousOdd = 85;
+  for (var index = 0; index < contentLength; index++) {
+    var current = raw[1 + index];
+    var previous = previousEven;
+    if (index % 2 === 0) previousEven = current;
+    else { previous = previousOdd; previousOdd = current; }
+    decoded.push(((previous ^ current) - 21 - hgPopCount(index)) & 255);
+  }
+  var paddingChar = String.fromCharCode(decoded[0]);
+  var padding = /^[0-9a-zA-Z]$/.test(paddingChar) ? parseInt(paddingChar, 36) : NaN;
+  if (isNaN(padding) || contentLength - padding - 1 !== 32) throw new Error("invalid media key content");
+  var keyHex = "";
+  for (var k = 1; k <= 32; k++) keyHex += String.fromCharCode(decoded[k]);
+  if (!/^[0-9a-fA-F]{32}$/.test(keyHex)) throw new Error("invalid aes key");
+  return crypto.hexToBase64(keyHex.toLowerCase());
+}
+
+function hgMobileDecodeSpadeUrl(value, seed) {
+  var raw = hgBytesB64(value);
+  if (raw.length < 20 || raw[0] !== 0xa8 || raw[2] !== 1 || raw[3] !== 0) throw new Error("invalid spade url");
+  var salt = hgHexBytes(HG_SPADE_SALT);
+  var seedBytes = hgBytesB64(seed);
+  var material = hgSha512Bytes(hgConcat(hgSha512Bytes(seedBytes), salt));
+  var size = Math.floor((raw.length - 4) / 16) * 16;
+  var plain = hgAesDecryptBytes(material.slice(0, 16), material.slice(16, 32), raw.slice(4, 4 + size));
+  var padding = plain[plain.length - 1];
+  if (padding >= 1 && padding <= 16) {
+    var valid = true;
+    for (var p = plain.length - padding; p < plain.length; p++) if (plain[p] !== padding) valid = false;
+    if (valid) plain = plain.slice(0, plain.length - padding);
+  }
+  while (plain.length && plain[plain.length - 1] === 0) plain.pop();
+  var address = hgUtf8String(plain).trim();
+  if (!/^https?:\/\//i.test(address)) throw new Error("invalid spade url payload");
+  return address;
+}
+
+function hgMobileMediaAddress(value, seed) {
+  if (typeof value !== "string") return "";
+  var text = hgTrim(value);
+  if (!text || text.length > 8192) return "";
+  if (/^https?:\/\//i.test(text)) return text;
+  try {
+    if (seed) return hgMobileDecodeSpadeUrl(text, seed);
+    var decoded = hgUtf8String(hgBytesB64(text)).trim();
+    return /^https?:\/\//i.test(decoded) ? decoded : "";
+  } catch (err) { return ""; }
+}
+
+function hgAllowUrl(url) {
+  if (typeof host === "undefined" || !host || typeof host.allowHost !== "function") return;
+  var match = /^https?:\/\/([^\/?#]+)/i.exec(hgTrim(url));
+  if (!match) return;
+  try { host.allowHost(match[1].toLowerCase()); } catch (err) {}
+}
+
+function hgMobileAddresses(variant, seed) {
+  var fields = ["main_url", "backup_url", "backup_url_1", "backup_url_2", "backup_urls", "backup_url_list", "url_list"];
+  var out = [];
+  var seen = {};
+  function add(value) {
+    if (Array.isArray(value)) { for (var i = 0; i < value.length; i++) add(value[i]); return; }
+      var address = hgMobileMediaAddress(value, seed);
+    if (address && !seen[address]) { seen[address] = true; hgAllowUrl(address); out.push(address); }
+  }
+  for (var f = 0; f < fields.length; f++) add(variant[fields[f]]);
+  return out;
+}
+
+function hgMobileQuality(meta, url) {
+  var definition = hgFirst(meta.definition, meta.quality);
+  var match = /(\d{3,4})/.exec(definition);
+  if (match) {
+    var def = parseInt(match[1], 10);
+    if (def >= 144 && def <= 4320) return def;
+  }
+  var height = toInt(hgFirst(meta.vheight, meta.height), 0);
+  var width = toInt(hgFirst(meta.vwidth, meta.width), 0);
+  if (width > 0 && (height === 0 || width < height)) return width;
+  if (height > 0) return height;
+  return hgUrlQuality(url);
+}
+
+function hgSelectMobileMedia(model) {
+  var variants = [];
+  if (Array.isArray(model.video_list)) variants = model.video_list;
+  else if (model.video_list && typeof model.video_list === "object") {
+    var keys = Object.keys(model.video_list);
+    for (var i = 0; i < keys.length; i++) variants.push(model.video_list[keys[i]]);
+  }
+  var seed = hgFirst(model.key_seed);
+  var durationSeconds = Number(hgFirst(model.video_duration, model.duration));
+  var durationMs = isFinite(durationSeconds) && durationSeconds > 0 ? Math.floor(durationSeconds * 1000) : 0;
+  var routes = [];
+  var seen = {};
+  for (var v = 0; v < variants.length; v++) {
+    var variant = variants[v];
+    if (!variant || typeof variant !== "object") continue;
+    var meta = {};
+    var metaKeys = Object.keys(variant.video_meta && typeof variant.video_meta === "object" ? variant.video_meta : {});
+    for (var m = 0; m < metaKeys.length; m++) meta[metaKeys[m]] = variant.video_meta[metaKeys[m]];
+    var ownKeys = Object.keys(variant);
+    for (var o = 0; o < ownKeys.length; o++) if (meta[ownKeys[o]] === undefined) meta[ownKeys[o]] = variant[ownKeys[o]];
+    var codec = hgFirst(meta.codec_type).toLowerCase();
+    var gear = hgFirst(meta.gear_des_key).toLowerCase();
+    if (codec === "bytevc2" || gear.indexOf("bytevc2") >= 0) continue;
+    var addresses = hgMobileAddresses(variant, seed);
+    if (!addresses.length) continue;
+    var encryption = {};
+    if (variant.encrypt_info && typeof variant.encrypt_info === "object") {
+      var encKeys = Object.keys(variant.encrypt_info);
+      for (var e = 0; e < encKeys.length; e++) encryption[encKeys[e]] = variant.encrypt_info[encKeys[e]];
+    } else if (typeof variant.encrypt_info === "string" && variant.encrypt_info !== "") {
+      try { encryption = JSON.parse(variant.encrypt_info) || {}; } catch (err) {}
+    }
+    var spade = hgFirst(encryption.spade_a, variant.spade_a);
+    var method = hgFirst(encryption.encryption_method, variant.encryption_method).toLowerCase();
+    var encrypted = encryption.encrypt === true || variant.encrypt === true || method === "cenc-aes-ctr" || spade !== "";
+    var cencKey = "";
+    if (encrypted) {
+      try { cencKey = hgMobileContentKey(spade); } catch (err) { continue; }
+    }
+    for (var a = 0; a < addresses.length; a++) {
+      var url = addresses[a];
+      if (seen[url]) continue;
+      seen[url] = true;
+      var route = {
+        url: url,
+        headers: { "Referer": HG_MOBILE_REFERER, "User-Agent": HG_UA },
+        format: hgUrlFormat(url, hgFirst(meta.format))
+      };
+      var quality = hgMobileQuality(meta, url);
+      if (quality > 0) route.quality = quality;
+      if (cencKey) route.cencKey = cencKey;
+      if (durationMs > 0) route.durationMs = durationMs;
+      routes.push(route);
+    }
+  }
+  if (!routes.length) throw new Error("mobile model has no usable media");
+  routes.sort(function (left, right) { return toInt(right.quality, 0) - toInt(left.quality, 0); });
+  var qualities = [];
+  for (var r = 0; r < routes.length; r++) {
+    var q = toInt(routes[r].quality, 0);
+    if (q > 0 && qualities.indexOf(q) < 0) qualities.push(q);
+  }
+  return { routes: routes, qualities: qualities };
+}
+
+function hgMobileDetail(seriesId) {
+  var result = hgAppRequest("POST", "/novel/player/video_detail/v1/", null, { series_id: seriesId });
+  var data = result && result.data && result.data.video_data ? result.data.video_data : null;
+  if (!data || typeof data !== "object") throw new Error("mobile detail data empty");
+  var rowSeries = hgFirst(data.series_id_str, data.series_id);
+  if (rowSeries !== seriesId) throw new Error("mobile detail series mismatch");
+  var drama = hgDramaFromRow(data, null);
+  if (!drama) throw new Error("mobile detail drama invalid");
+  var videos = Array.isArray(data.video_list) ? data.video_list : [];
+  var chapters = [];
+  var seen = {};
+  for (var i = 0; i < videos.length; i++) {
+    var video = videos[i];
+    if (!video || typeof video !== "object") continue;
+    var vid = hgFirst(video.vid);
+    var index = toInt(video.vid_index, 0);
+    if (!hgNumeric(vid) || index < 1 || seen[vid] || seen["i" + index]) continue;
+    seen[vid] = true;
+    seen["i" + index] = true;
+    chapters.push({
+      id: "ep-" + index + "-" + vid,
+      title: "第 " + index + " 集",
+      number: index,
+      pageUrl: HG_BASE + "/player/" + encodeURIComponent(seriesId) + "/" + encodeURIComponent(vid)
+    });
+  }
+  chapters.sort(function (left, right) { return left.number - right.number; });
+  if (!chapters.length) throw new Error("mobile detail has no episodes");
+  return { drama: drama, chapters: chapters };
+}
+
+function hgMobileResolve(seriesId, videoId, params) {
+  if (!hgNumeric(seriesId) || !hgNumeric(videoId)) throw new Error("mobile resolve ids invalid");
+  var extra = {
+    video_id: videoId, video_id_type: "0", device_level: "1", need_all_video_definition: "1",
+    need_mp4_align: "0", use_os_player: "0", video_platform: "1024", source: "0", from_video_id: ""
+  };
+  var result = hgAppRequest("GET", "/reading/bookapi/video_tab/multi_video_model/v1/", extra, null);
+  var root = result && result.data && typeof result.data === "object" ? result.data : {};
+  var data = root;
+  if (root.video_model_data && typeof root.video_model_data === "object" && root.video_model_data[videoId]) {
+    data = root.video_model_data[videoId];
+  } else if (root[videoId] && typeof root[videoId] === "object") {
+    data = root[videoId];
+  }
+  var model = null;
+  if (data && data.video_model) model = hgDecodeModel(data.video_model);
+  if (!model && data && Array.isArray(data.video_list)) {
+    model = { video_list: data.video_list, video_duration: data.video_duration, duration: data.duration };
+  }
+  if (!model && data && typeof data === "object") model = hgDecodeModel(data);
+  if (!model || typeof model !== "object") throw new Error("mobile play model invalid");
+  var selected = hgSelectMobileMedia(model);
+  var routes = selected.routes;
+  var requested = toInt(params && params.quality, 0);
+  var chosen = routes[0];
+  var matched = false;
+  if (requested > 0) {
+    for (var i = 0; i < routes.length; i++) {
+      if (toInt(routes[i].quality, 0) === requested) { chosen = routes[i]; matched = true; break; }
+    }
+  }
+  var answer = { url: chosen.url, headers: chosen.headers, format: chosen.format || "mp4", routes: routes };
+  if (chosen.cencKey) answer.cencKey = chosen.cencKey;
+  if (selected.qualities.length) answer.qualities = selected.qualities;
+  var q = toInt(chosen.quality, 0);
+  if (q > 0) answer.quality = q;
+  if (requested > 0 && !matched && selected.qualities.length) answer.warning = "未找到所选清晰度，已切换其他线路";
+  return answer;
 }
 
 defineSource({

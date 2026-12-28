@@ -8,11 +8,11 @@
 - 真实联网：`node tests/harness.mjs modules/public/<id> --live --noproxy`（或取消 HTTP_PROXY/HTTPS_PROXY）；harness 的 curl 适配器现会把二进制响应按 `responseType=base64` 返回，并支持 `resolve` 使用 fixture 的 `live.detailId` / `live.chapterId`。`--noproxy` 仅用于本地探测，应用内由代理路由配置决定。
 - 离线通过不代表站点当前可用，以下为本次实测结论。
 
-## hongguo（红果短剧）v1.0.2
+## hongguo（红果短剧）v1.1.0
 
-- 端点：`https://hongguoduanju.com`（播放资源经 `qznovelvod` 等动态域名，模块已声明）。
-- 结果：**可用**。categories、list、search、detail、resolve、danmaku 均通过；搜索使用字符串 `series_id`/`keyword` 优先解析，精准定位剧集；detail 返回章节与 `danmakuId`；resolve 返回多清晰度 MP4 与 `cencKey`，核心解密后由回环网关播放并实测首帧/拖动；danmaku 分页取回有效弹幕。全片 CENC 解密经 ffmpeg 校验通过。
-- 依赖：官方公开 Web/App 接口，无需账号；字幕/弹幕接口可能调整，失败时退回可播放线路提示。
+- 端点：`https://hongguoduanju.com` 公开页降级；完整数据走 App 接口 `api5-normal-sinfonlineb.fqnovel.com`（设备注册 `log.snssdk.com`），播放资源经 `qznovelvod` 等动态域名（模块声明 `dynamicHosts` 并动态放行）。
+- 结果：**可用**。categories、list、search 保持公开接口；detail 通过 App 接口返回完整剧集（实测《一品布衣5：入蜀篇》99 集，公开页仅 3 集）；resolve 由 App 多清晰度模型返回 1080/720/540/480/360 多档 CENC MP4 线路并随线路返回 `cencKey`；官网公开页仍作为注册/接口失败时的降级路径（此时仅预览集与 360P）；danmaku 分页取回有效弹幕。全片 CENC 解密经 ffmpeg 校验通过。
+- 依赖：无需账号；设备号按模块缓存持久化，签名算法属公开接口协议的独立实现，不含上游脚本代码；接口字段变化时自动降级并在客户端提示可切换其他线路。
 
 ## taiquan（泰圈）v1.0.1
 
