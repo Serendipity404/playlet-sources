@@ -1,0 +1,10 @@
+{
+  "id": "hanime1",
+  "name": "Hanime1动漫",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "adult": true,
+  "description": "限制级站源",
+  "hosts": ["hanime1.me"],
+  "capabilities": ["search"]
+}

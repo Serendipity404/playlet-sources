@@ -1,0 +1,50 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://mjv011.com/zh/chinese_list/all/1.html",
+      "body": "<html><head><title>中文字幕AV</title></head><body><div class='posts'><div class='post video_9s'><a href='https://mjv011.com/zh/chinese_content/342723/DASS-960.html'><img src='https://img.example.com/342723.jpg' class='thumb'></a><h3 itemprop='name headline'><a href='https://mjv011.com/zh/chinese_content/342723/DASS-960.html'>测试中文字幕一</a></h3></div><div class='post video_9s'><a href='https://mjv011.com/zh/chinese_content/342724/ABC-001.html'><img data-original='/img/342724.jpg' class='thumb'></a><h3><a href='https://mjv011.com/zh/chinese_content/342724/ABC-001.html'>测试中文字幕二</a></h3></div></div><div class='pagination'><a href='/zh/chinese_list/all/2.html'>下一页</a></div></body></html>"
+    },
+    {
+      "match": "https://mjv011\\.com/zh/fc_search/all/%E6%B5%8B%E8%AF%95/1\\.html",
+      "body": "<html><body><div class='post video_9s'><a href='https://mjv011.com/zh/chinese_content/342725/SEARCH-1.html'><img src='https://img.example.com/342725.jpg' class='thumb'></a><h3><a href='https://mjv011.com/zh/chinese_content/342725/SEARCH-1.html'>搜索结果剧</a></h3></div></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://mjv011.com/zh/chinese_content/342723/DASS-960.html",
+      "body": "<html><head><meta property='og:image' content='https://img.example.com/342723.jpg'><script type='application/ld+json'>{\"@context\":\"https://schema.org\",\"@type\":\"VideoObject\",\"name\":\"测试中文字幕一\",\"description\":\"测试简介\",\"thumbnailUrl\":\"https://img.example.com/342723.jpg\",\"keywords\":\"DASS-960,中文字幕\"}</script></head><body><h1>测试中文字幕一</h1><video poster='https://img.example.com/342723.jpg'><source src='https://cdn.example.com/chaoliu/direct.m3u8' type='application/x-mpegURL'></video></body></html>"
+    }
+  ],
+  "tests": [
+    {
+      "name": "categories 返回固定分类",
+      "action": "categories",
+      "params": {},
+      "assert": "if (!Array.isArray(data) || data.length < 5) throw new Error('categories'); if (data[0].id !== 'chinese') throw new Error('first category');"
+    },
+    {
+      "name": "list 解析视频列表",
+      "action": "list",
+      "params": { "category": "chinese", "page": 1 },
+      "assert": "if (data.items.length !== 2) throw new Error('list count'); if (data.items[0].dramaId !== 'chinese_content/342723/DASS-960') throw new Error('dramaId'); if (data.items[1].cover !== 'https://mjv011.com/img/342724.jpg') throw new Error('cover'); if (data.totalPages !== 2 || !data.hasMore) throw new Error('page');"
+    },
+    {
+      "name": "search 关键字搜索",
+      "action": "search",
+      "params": { "query": "测试", "page": 1 },
+      "assert": "if (data.items.length !== 1 || data.items[0].title !== '搜索结果剧') throw new Error('search');"
+    },
+    {
+      "name": "detail 解析详情",
+      "action": "detail",
+      "params": { "id": "chinese_content/342723/DASS-960" },
+      "assert": "if (data.drama.title !== '测试中文字幕一') throw new Error('title'); if (data.chapters.length !== 1 || data.chapters[0].id !== 'main') throw new Error('chapters'); if (data.drama.cover !== 'https://img.example.com/342723.jpg') throw new Error('cover');"
+    },
+    {
+      "name": "resolve 提取播放地址",
+      "action": "resolve",
+      "params": { "drama": { "dramaId": "chinese_content/342723/DASS-960" }, "chapter": { "id": "main" } },
+      "assert": "if (data.url !== 'https://cdn.example.com/chaoliu/direct.m3u8') throw new Error('url'); if (data.format !== 'hls') throw new Error('format');"
+    }
+  ]
+}

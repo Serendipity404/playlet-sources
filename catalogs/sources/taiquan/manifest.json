@@ -1,0 +1,14 @@
+{
+  "id": "taiquan",
+  "name": "泰圈",
+  "version": "1.0.1",
+  "apiVersion": 1,
+  "adult": false,
+  "description": "泰剧 · 泰影 · 华语 · 短剧",
+  "hosts": [
+    "qbfbf.zshtys888.com",
+    "rgxbm.xiaoxiangkj.com",
+    "*.xn--vhq3x51dn9bivas49nfps.com"
+  ],
+  "capabilities": ["search"]
+}

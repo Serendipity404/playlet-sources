@@ -1,0 +1,63 @@
+{
+  "requests": [
+    {
+      "match": "https://www\\.ikanbot\\.com/hot/index-movie-%E7%83%AD%E9%97%A8\\.html$",
+      "body": "<div class='row'><a class='item' href='/play/611100'><div><img alt='庆余年 第一季' data-src='https://img1.doubanio.com/p1.jpg'></div><p>庆余年 第一季</p></a><a class='item' href='/play/800986'><div><img alt='庆余年 第二季' data-src='https://img9.doubanio.com/p2.jpg'></div><p>庆余年 第二季</p></a></div><a href='/hot/index-movie-%E7%83%AD%E9%97%A8-p-2.html'>2</a>"
+    },
+    {
+      "match": "https://www\\.ikanbot\\.com/search\\?q=%E5%BA%86%E4%BD%99%E5%B9%B4$",
+      "body": "<div class='media'><div class='media-left media-top'><a href='/play/611100' class='cover-link'><img class='media-object media-pic lazy' data-src='https://img1.doubanio.com/p1.jpg' alt='庆余年 第一季'></a></div><div class='media-body'><h5 class='media-heading'><a href='/play/611100' class='title-text'>庆余年 第一季 2019</a><span class='label'>[32条线路可播放]</span></h5><p class='small'>2019 / 中国大陆 / 剧情</p></div></div>"
+    },
+    {
+      "match": "https://www\\.ikanbot\\.com/play/611100$",
+      "body": "<html><body><h1 id='video_title'>庆余年 第一季</h1><img class='cover lazy' src='data:image/svg+xml,%3Csvg%3E%3C/svg%3E' data-src='https://img1.doubanio.com/p1.jpg'><h3 class='meta'>庆余年,Joy of Life</h3><h3 class='meta'>2019</h3><h3 class='meta'>中国大陆</h3><h3 class='meta'>孙皓/张若昀,李沁</h3><input type='hidden' id='current_id' value='611100'/><input type='hidden' id='e_token' value='ujadb18ef2gv23743032ced2e324aec377e2df'/><input type='hidden' id='mtype' value='2'/></body></html>"
+    },
+    {
+      "match": "https://www\\.ikanbot\\.com/api/getResN\\?videoId=611100&mtype=2&token=",
+      "body": {
+        "state": 1,
+        "message": "success",
+        "data": {
+          "list": [
+            {
+              "resData": "[{\"flag\":\"1080p\",\"url\":\"第1集$https://media.example.com/ik/1.m3u8#第2集$https://media.example.com/ik/2.m3u8\"},{\"flag\":\"720p\",\"url\":\"第1集$https://media2.example.com/ik/1.m3u8#第2集$https://media2.example.com/ik/2.m3u8\"}]"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "tests": [
+    {
+      "name": "categories returns ikanbot categories",
+      "action": "categories",
+      "params": {},
+      "assert": "return Array.isArray(data) && data.length === 11 && data[0].id === 'movie-热门' && data[0].name === '热门电影';"
+    },
+    {
+      "name": "list parses item cards and page count",
+      "action": "list",
+      "params": { "category": "movie-热门", "page": 1 },
+      "assert": "return data.items.length === 2 && data.items[0].dramaId === '611100' && data.items[0].title === '庆余年 第一季' && data.items[0].cover === 'https://img1.doubanio.com/p1.jpg' && data.items[1].cover === 'https://img3.doubanio.com/p2.jpg' && data.items[0].categoryName === '热门电影' && data.totalPages === 2 && data.hasMore === true;"
+    },
+    {
+      "name": "search parses media blocks",
+      "action": "search",
+      "params": { "query": "庆余年", "page": 1 },
+      "assert": "return data.items.length === 1 && data.items[0].dramaId === '611100' && data.items[0].title.indexOf('庆余年') >= 0 && data.items[0].badge.indexOf('线路') >= 0 && data.items[0].description.indexOf('2019') >= 0;"
+    },
+    {
+      "name": "detail parses metadata and primary line chapters",
+      "action": "detail",
+      "params": { "id": "611100" },
+      "assert": "return data.drama.dramaId === '611100' && data.drama.title === '庆余年 第一季' && data.drama.cover === 'https://img1.doubanio.com/p1.jpg' && data.drama.description.indexOf('中国大陆') >= 0 && data.drama.tags.indexOf('2019') >= 0 && data.drama.episodes === 2 && data.chapters.length === 2 && data.chapters[0].id === 'ep-1' && data.chapters[1].number === 2;"
+    },
+    {
+      "name": "resolve returns routes and requested quality",
+      "action": "resolve",
+      "params": { "drama": { "dramaId": "611100" }, "chapter": { "id": "ep-2", "number": 2 }, "quality": 720 },
+      "assert": "return data.url === 'https://media2.example.com/ik/2.m3u8' && data.quality === 720 && data.format === 'hls' && data.routes.length === 2 && data.qualities.indexOf(1080) >= 0 && data.qualities.indexOf(720) >= 0 && data.headers.Referer === 'https://www.ikanbot.com/';"
+    }
+  ],
+  "live": { "detailId": "611100" }
+}

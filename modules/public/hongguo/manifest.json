@@ -1,0 +1,19 @@
+{
+  "id": "hongguo",
+  "name": "红果短剧",
+  "version": "1.0.2",
+  "apiVersion": 1,
+  "adult": false,
+  "continuousFeed": true,
+  "description": "红果短剧在线观看，覆盖真人剧、漫剧与AI剧",
+  "hosts": [
+    "hongguoduanju.com",
+    "www.hongguoduanju.com",
+    "*.qznovelvod.com"
+  ],
+  "capabilities": [
+    "search",
+    "danmaku",
+    "continuousFeed"
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "requests": [
+    {
+      "match": "^https://huangguoai\\.com/api/site/categories/video$",
+      "body": {"status": 1, "msg": "", "data": {"items": [{"route": "hot", "name": "热播"}, {"route": "new", "name": "新片"}, {"route": "bad id", "name": "无效"}]}}
+    },
+    {
+      "match": "^https://huangguoai\\.com/api/videos\\?sort=hot&page=1&size=24$",
+      "body": {"status": 1, "msg": "", "data": {"items": [{"id": 12, "title": "测试短剧", "cover": "/img/12.jpg", "description": "简介", "episode_count": 2, "is_finished": true, "tags": ["都市", "奇幻"]}], "pagination": {"page": 1, "pages": 3, "size": 24, "total": 60}}}
+    },
+    {
+      "match": "^https://huangguoai\\.com/api/videos/category/hot\\?sort=hot&page=1&size=24$",
+      "body": {"status": 1, "msg": "", "data": {"items": [{"id": 13, "title": "热播短剧", "cover": "https://img.example/13.jpg", "episode_count": 5, "is_finished": false}], "pagination": {"page": 1, "pages": 1}}}
+    },
+    {
+      "match": "^https://huangguoai\\.com/api/search\\?q=%E6%B5%8B%E8%AF%95&page=1&size=20$",
+      "body": {"status": 1, "msg": "", "data": {"items": [{"id": "12", "title": "测试短剧", "episode_count": 2}], "pagination": {"page": 1, "pages": 1}}}
+    },
+    {
+      "match": "^https://huangguoai\\.com/api/videos/12$",
+      "body": {"status": 1, "msg": "", "data": {"id": 12, "title": "测试短剧", "cover": "/img/12.jpg", "description": "剧集简介", "episode_count": 2, "total_episodes": 2, "is_finished": true, "tags": ["都市"], "episodes": [{"ep_num": 1, "title": "第1集"}, {"ep_num": 2, "title": "很长的剧情简介。这一集的内容说明文字超过了标题长度限制。"}]}}
+    },
+    {
+      "match": "^https://huangguoai\\.com/api/videos/12/episodes/2/playback$",
+      "method": "POST",
+      "body": {"status": 1, "msg": "", "data": {"streams": {"main": "https://cdn.example/main.m3u8?token=1", "hevc": "https://cdn.example/hevc.m3u8?token=2"}, "cdn": {"authKey": "x-cdn-auth", "authValue": "abc123"}}}
+    },
+    {
+      "match": "^https://huangguoai\\.com/api/videos/99/episodes/1/playback$",
+      "method": "POST",
+      "body": {"status": 1, "msg": "", "data": {"streams": {}}}
+    }
+  ],
+  "tests": [
+    {
+      "action": "categories",
+      "name": "categories parses route",
+      "assert": "if (data.length !== 2 || data[0].id !== 'hot' || data[0].name !== '热播') throw new Error('bad categories');"
+    },
+    {
+      "action": "list",
+      "name": "list home parses pagination",
+      "params": {"page": 1, "category": ""},
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== '12' || data.items[0].episodes !== 2) throw new Error('bad item'); if (!data.hasMore || data.totalPages !== 3) throw new Error('bad paging'); if (data.items[0].badge !== '全2集') throw new Error('bad badge');"
+    },
+    {
+      "action": "list",
+      "name": "list category maps name",
+      "params": {"page": 1, "category": "hot"},
+      "assert": "if (data.items.length !== 1 || data.items[0].categoryName !== '热播' || data.items[0].category !== 'hot') throw new Error('bad category list'); if (data.hasMore) throw new Error('should not hasMore');"
+    },
+    {
+      "action": "search",
+      "name": "search parses items",
+      "params": {"query": "测试", "page": 1},
+      "assert": "if (data.items.length !== 1 || data.items[0].title !== '测试短剧') throw new Error('bad search');"
+    },
+    {
+      "action": "detail",
+      "name": "detail returns episodes",
+      "params": {"id": "12"},
+      "assert": "if (data.drama.title !== '测试短剧' || data.chapters.length !== 2) throw new Error('bad detail'); if (data.chapters[1].id !== 'ep-2' || data.chapters[1].title !== '第2集') throw new Error('bad chapter'); if (data.chapters[1].pageUrl !== 'https://huangguoai.com/video/12/ep-2/') throw new Error('bad pageUrl');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve returns streams and cdn header",
+      "params": {"drama": {"dramaId": "12"}, "chapter": {"id": "ep-2", "number": 2}},
+      "assert": "if (data.url !== 'https://cdn.example/main.m3u8?token=1') throw new Error('bad url'); if (data.format !== 'hls') throw new Error('bad format'); if (data.headers['x-cdn-auth'] !== 'abc123') throw new Error('missing cdn header'); if (!data.routes || data.routes.length !== 2) throw new Error('missing routes'); if (data.routes[1].url !== 'https://cdn.example/hevc.m3u8?token=2') throw new Error('bad route');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve empty streams reports error",
+      "params": {"drama": {"dramaId": "99"}, "chapter": {"id": "ep-1", "number": 1}},
+      "expectError": true
+    }
+  ]
+}

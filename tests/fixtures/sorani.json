@@ -1,0 +1,260 @@
+{
+  "requests": [
+    {
+      "match": "^https://api\\.sorani\\.cc/sorani-cms/api/video\\?categoryId=1&page=1&size=24$",
+      "body": {
+        "code": 200,
+        "data": {
+          "records": [
+            {
+              "id": 123,
+              "title": "测试番剧",
+              "summary": "番剧简介",
+              "cover": "https://img.example/sorani1.jpg",
+              "episodeCount": 2,
+              "categoryName": "TV番剧",
+              "tags": [
+                "奇幻",
+                "冒险"
+              ],
+              "year": "2024",
+              "actors": "声优甲"
+            }
+          ],
+          "total": 2
+        }
+      }
+    },
+    {
+      "match": "^https://api\\.sorani\\.cc/sorani-cms/api/video/search\\?keyword=%E6%B5%8B%E8%AF%95&page=1&size=24$",
+      "body": {
+        "code": 200,
+        "data": {
+          "list": [
+            {
+              "id": 456,
+              "title": "测试搜索结果",
+              "cover": "https://img.example/sorani2.jpg",
+              "episodeCount": 12,
+              "category": "剧场动画"
+            }
+          ],
+          "total": 1
+        }
+      }
+    },
+    {
+      "match": "^https://api\\.sorani\\.cc/sorani-cms/api/video/123$",
+      "body": {
+        "code": 200,
+        "data": {
+          "id": 123,
+          "title": "测试番剧",
+          "summary": "番剧简介",
+          "cover": "https://img.example/sorani1.jpg",
+          "episodeCount": 2,
+          "categoryName": "TV番剧",
+          "tags": [
+            "奇幻"
+          ],
+          "episodes": [
+            {
+              "episodeId": "9001",
+              "episodeOrder": 1,
+              "episodeLabel": "第 1 集"
+            },
+            {
+              "episodeId": "9002",
+              "episodeOrder": 2,
+              "title": "第 2 集"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "match": "^https://api\\.sorani\\.cc/sorani-cms/api/auth/behavior-captcha/verify\\?scene=login$",
+      "body": {
+        "code": 200,
+        "data": {
+          "token": "captcha_token_1"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "match": "^https://api\\.sorani\\.cc/sorani-cms/api/auth/login$",
+      "body": {
+        "code": 200,
+        "data": {
+          "token": "access_token_1",
+          "refreshToken": "refresh_token_1",
+          "user": {
+            "displayName": "测试用户",
+            "username": "user@example.com"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "match": "^https://api\\.sorani\\.cc/sorani-cms/api/auth/logout$",
+      "body": {
+        "code": 200,
+        "data": {}
+      }
+    },
+    {
+      "match": "^https://api\\.sorani\\.cc/sorani-cms/api/video/episode/9001/play\\?lineCode=anime_jp_m3u8$",
+      "body": {
+        "code": 200,
+        "data": {
+          "canPlay": true,
+          "playUrl": "https://cdn.example/sorani/9001.m3u8",
+          "hls": true
+        }
+      }
+    },
+    {
+      "match": "^https://api\\.sorani\\.cc/sorani-cms/api/video/episode/9002/play\\?lineCode=anime_jp_m3u8$",
+      "body": {
+        "code": 200,
+        "data": {
+          "canPlay": false,
+          "message": "请登录后播放本集"
+        }
+      }
+    }
+  ],
+  "tests": [
+    {
+      "action": "categories",
+      "name": "categories returns anime categories",
+      "assert": "if (!Array.isArray(data) || data.length !== 4) throw new Error('expect 4 categories'); if (data[0].id !== '1' || data[0].name !== 'TV番剧') throw new Error('bad category');"
+    },
+    {
+      "action": "list",
+      "name": "list maps video records",
+      "params": {
+        "category": "1",
+        "page": 1
+      },
+      "assert": "if (data.items.length !== 1 || data.page !== 1 || data.totalPages !== 1) throw new Error('bad list'); if (data.items[0].dramaId !== '123' || data.items[0].title !== '测试番剧' || data.items[0].episodes !== 2) throw new Error('bad drama mapping'); if (data.items[0].cover !== 'https://img.example/sorani1.jpg') throw new Error('bad cover'); if (data.items[0].tags.indexOf('奇幻') < 0 || data.items[0].tags.indexOf('2024年') < 0) throw new Error('bad tags');"
+    },
+    {
+      "action": "search",
+      "name": "search maps results",
+      "params": {
+        "query": "测试",
+        "page": 1
+      },
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== '456' || data.items[0].title !== '测试搜索结果') throw new Error('bad search');"
+    },
+    {
+      "action": "detail",
+      "name": "detail returns chapters",
+      "params": {
+        "id": "123"
+      },
+      "assert": "if (data.drama.title !== '测试番剧' || data.drama.episodes !== 2) throw new Error('bad detail drama'); if (data.chapters.length !== 2) throw new Error('bad chapter count'); if (data.chapters[0].id !== '123:9001' || data.chapters[0].number !== 1 || data.chapters[0].title !== '第 1 集') throw new Error('bad chapter'); if (data.chapters[1].id !== '123:9002' || data.chapters[1].number !== 2) throw new Error('bad chapter 2');"
+    },
+    {
+      "action": "account",
+      "name": "account initially logged out",
+      "assert": "if (data.loggedIn !== false) throw new Error('expected logged out'); if (!Array.isArray(data.fields) || data.fields.length < 2) throw new Error('missing login fields');"
+    },
+    {
+      "action": "login",
+      "name": "login rejects invalid credentials without password",
+      "params": {
+        "identifier": "user@example.com"
+      },
+      "expectError": true
+    },
+    {
+      "action": "login",
+      "name": "login verifies slider captcha and stores session",
+      "params": {
+        "identifier": "user@example.com",
+        "password": "secret123",
+        "captchaId": "cap_1",
+        "track": {
+          "bgImageWidth": 300,
+          "bgImageHeight": 150,
+          "templateImageWidth": 60,
+          "templateImageHeight": 60,
+          "startTime": 100,
+          "stopTime": 300,
+          "trackList": [
+            {
+              "type": "down",
+              "t": 0,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "type": "move",
+              "t": 100,
+              "x": 80,
+              "y": 1
+            },
+            {
+              "type": "up",
+              "t": 200,
+              "x": 90,
+              "y": 1
+            }
+          ]
+        }
+      },
+      "assert": "if (data.loggedIn !== true || data.label !== '测试用户') throw new Error('bad login result');"
+    },
+    {
+      "action": "account",
+      "name": "account logged in after login",
+      "assert": "if (data.loggedIn !== true || data.label !== '测试用户') throw new Error('expected logged in account');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve plays hls with stored session",
+      "params": {
+        "drama": {
+          "dramaId": "123"
+        },
+        "chapter": {
+          "id": "123:9001",
+          "number": 1
+        }
+      },
+      "assert": "if (data.url !== 'https://cdn.example/sorani/9001.m3u8') throw new Error('bad url'); if (data.format !== 'hls') throw new Error('bad format'); if (!data.headers || data.headers.Referer !== 'https://www.sorani.net/') throw new Error('bad headers');"
+    },
+    {
+      "action": "logout",
+      "name": "logout clears session",
+      "assert": "if (!data || !data.message) throw new Error('bad logout result');"
+    },
+    {
+      "action": "account",
+      "name": "account logged out after logout",
+      "assert": "if (data.loggedIn !== false) throw new Error('expected logged out after logout');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve requires login for restricted episode",
+      "params": {
+        "drama": {
+          "dramaId": "123"
+        },
+        "chapter": {
+          "id": "123:9002",
+          "number": 2
+        }
+      },
+      "expectError": true
+    }
+  ],
+  "live": {
+    "detailId": "4543"
+  }
+}

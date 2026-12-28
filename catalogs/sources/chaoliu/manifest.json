@@ -1,0 +1,26 @@
+{
+  "id": "chaoliu",
+  "name": "潮流AV",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "adult": true,
+  "description": "限制级站源",
+  "hosts": [
+    "mjv001.com",
+    "mjv002.com",
+    "mjv003.com",
+    "mjv004.com",
+    "mjv005.com",
+    "mjv006.com",
+    "mjv007.com",
+    "mjv008.com",
+    "mjv009.com",
+    "mjv010.com",
+    "mjv011.com",
+    "mjv012.com",
+    "mjv013.com",
+    "mjv014.com",
+    "mjv015.com"
+  ],
+  "capabilities": ["search"]
+}

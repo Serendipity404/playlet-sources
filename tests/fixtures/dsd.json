@@ -1,0 +1,75 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://www.dsd.com.se/",
+      "body": "<html><body><nav><a href='/index.php/vod/type/id/1.html'>独家精选</a><a href='/index.php/vod/type/id/2.html'>中文字幕</a><a href='/index.php/vod/type/id/2.html'>中文字幕</a><a href='/index.php/vod/type/id/4.html'>无码破解</a></nav></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "http://www.dsd.com.se/index.php/vod/type/id/1/page/1.html",
+      "body": "<html><body><a href=\"/index.php/vod/play/id/8773/sid/1/nid/1.html\" class=\"video-item\"><div class=\"video\"><div class=\"video-item-img\"><img class=\"video-item-thumb\" src=\"/loading.png\" data-src=\"/video1/test/1.jpg\"><span class=\"video-item-tag video-item-tag-hits\">511250次</span></div><div class=\"video-desc mt10 ellipsis\">测试帝果视频一</div></div></a><a href=\"/index.php/vod/play/id/8774/sid/1/nid/1.html\" class=\"video-item\"><div class=\"video\"><div class=\"video-item-img\"><img class=\"video-item-thumb\" data-src=\"/video2/test/2.jpg\"></div><div class=\"video-desc\">测试帝果视频二</div></div></a><div class=\"pagination\"><a href=\"/index.php/vod/type/id/1/page/2.html\">下一页</a></div></body></html>"
+    },
+    {
+      "match": "http://www\\.dsd\\.com\\.se/index\\.php/vod/search\\.html\\?page=1&wd=%E6%B5%8B%E8%AF%95",
+      "body": "<html><body><a href=\"/index.php/vod/play/id/9001/sid/1/nid/1.html\" class=\"video-item\"><img data-src=\"/video1/search/1.jpg\"><div class=\"video-desc\">帝果搜索视频</div></a></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "http://www.dsd.com.se/index.php/vod/play/id/8773/sid/1/nid/1.html",
+      "body": "<html><head><meta name=\"description\" content=\"测试帝果简介\"></head><body><script type=\"text/javascript\">var player_aaaa={\"flag\":\"play\",\"encrypt\":0,\"trysee\":0,\"points\":0,\"link\":\"\\/index.php\\/vod\\/play\\/id\\/8773\\/sid\\/1\\/nid\\/1.html\",\"vod_data\":{\"vod_name\":\"测试帝果视频一\",\"vod_actor\":\"演员\",\"vod_class\":\"无码中字,熟女\"},\"poster\":\"\\/video1\\/test\\/1.jpg\",\"url\":\"\\/video1\\/test\\/1000k\\/index.m3u8\",\"from\":\"dsdplayer\",\"id\":\"8773\",\"sid\":1,\"nid\":1}</script><a href=\"/index.php/vod/play/id/8773/sid/1/nid/1.html\">第1集</a></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "http://www.dsd.com.se/index.php/vod/player/id/8773/sid/1/nid/1.html",
+      "body": "<html><head><meta name=\"description\" content=\"测试帝果简介\"></head><body><script type=\"text/javascript\">var player_aaaa={\"flag\":\"play\",\"encrypt\":0,\"trysee\":0,\"points\":0,\"link\":\"\\/index.php\\/vod\\/play\\/id\\/8773\\/sid\\/1\\/nid\\/1.html\",\"vod_data\":{\"vod_name\":\"测试帝果视频一\",\"vod_actor\":\"演员\",\"vod_class\":\"无码中字,熟女\"},\"poster\":\"\\/video1\\/test\\/1.jpg\",\"url\":\"\\/video1\\/test\\/1000k\\/index.m3u8\",\"from\":\"dsdplayer\",\"id\":\"8773\",\"sid\":1,\"nid\":1}</script><a href=\"/index.php/vod/play/id/8773/sid/1/nid/1.html\">第1集</a></body></html>"
+    }
+  ],
+  "tests": [
+    {
+      "name": "categories 解析分类",
+      "action": "categories",
+      "params": {},
+      "assert": "if (!Array.isArray(data) || data.length !== 3) throw new Error('categories count'); if (data[0].id !== '1' || data[0].name !== '独家精选') throw new Error('category');"
+    },
+    {
+      "name": "list 解析列表",
+      "action": "list",
+      "params": {
+        "category": "1",
+        "page": 1
+      },
+      "assert": "if (data.items.length !== 2) throw new Error('list count'); if (data.items[0].dramaId !== '8773') throw new Error('id'); if (data.items[0].title !== '测试帝果视频一') throw new Error('title'); if (data.items[0].cover !== 'http://www.dsd.com.se/video1/test/1.jpg') throw new Error('cover'); if (data.totalPages !== 2 || !data.hasMore) throw new Error('page');"
+    },
+    {
+      "name": "search 关键字搜索",
+      "action": "search",
+      "params": {
+        "query": "测试",
+        "page": 1
+      },
+      "assert": "if (data.items.length !== 1 || data.items[0].title !== '帝果搜索视频') throw new Error('search');"
+    },
+    {
+      "name": "detail 解析播放页信息",
+      "action": "detail",
+      "params": {
+        "id": "8773"
+      },
+      "assert": "if (data.drama.title !== '测试帝果视频一') throw new Error('title'); if (data.drama.episodes !== 1 || data.chapters.length !== 1) throw new Error('chapters'); if (data.chapters[0].id !== '1:1') throw new Error('chapter id'); if (data.drama.tags.length !== 2) throw new Error('tags');"
+    },
+    {
+      "name": "resolve 解析播放地址",
+      "action": "resolve",
+      "params": {
+        "drama": {
+          "dramaId": "8773"
+        },
+        "chapter": {
+          "id": "1:1"
+        }
+      },
+      "assert": "if (data.url !== 'http://www.dsd.com.se/video1/test/1000k/index.m3u8') throw new Error('url'); if (data.format !== 'hls') throw new Error('format');"
+    }
+  ]
+}

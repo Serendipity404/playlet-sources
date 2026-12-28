@@ -1,0 +1,10 @@
+/build/
+__pycache__/
+*.py[cod]
+*.pem
+*.key
+*.seed
+*.p8
+.env
+.env.*
+.ruff_cache/

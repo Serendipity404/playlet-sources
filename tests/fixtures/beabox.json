@@ -1,0 +1,123 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://bh4066.top/api/configs?platformType=h5",
+      "body": {
+        "code": 200,
+        "msg": "OK",
+        "data": { "home_tags": "中文字幕,无码,剧情" }
+      }
+    },
+    {
+      "method": "GET",
+      "url": "https://bh4066.top/api/vod/latest?page=1&limit=20",
+      "body": {
+        "code": 200,
+        "msg": "OK",
+        "data": {
+          "data": [
+            {
+              "vodId": "101",
+              "vodName": "测试短剧一",
+              "vodPic": "/cover/101.jpg",
+              "vodClass": "剧情,悬疑",
+              "vodPlaySource": {
+                "line-a": [
+                  { "flag": "第1集", "url": "https://cdn.example.com/101/1.m3u8" },
+                  { "flag": "第2集", "url": "https://cdn.example.com/101/2.m3u8" }
+                ]
+              }
+            }
+          ],
+          "totalPages": 2
+        }
+      }
+    },
+    {
+      "match": "https://bh4066\\.top/api/vod/search\\?keyword=.*sort=latest&page=1&limit=20",
+      "body": {
+        "code": 200,
+        "msg": "OK",
+        "data": {
+          "data": [
+            {
+              "vodId": "202",
+              "vodName": "搜索短剧",
+              "vodPic": "https://img.example.com/202.jpg",
+              "vodPlaySource": {
+                "line-b": [
+                  { "flag": "正片", "playUrl": "https://cdn.example.com/202/1.m3u8" }
+                ]
+              }
+            }
+          ],
+          "totalPages": 1
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "url": "https://bh4066.top/api/vod/detail/101",
+      "body": {
+        "code": 200,
+        "msg": "OK",
+        "data": {
+          "vodId": "101",
+          "vodName": "测试短剧一",
+          "vodPic": "/cover/101.jpg",
+          "vodClass": "剧情",
+          "vodBlurb": "一段测试简介",
+          "playNeedParse": true,
+          "vodPlaySource": {
+            "line-a": [
+              { "flag": "第1集", "playUrl": "/play/101-1", "needParse": true, "from": "line-a" },
+              { "flag": "第2集", "playUrl": "/play/101-2", "needParse": true, "from": "line-a" }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "https://bh4066.top/api/vod/parse-url",
+      "body": {
+        "code": 200,
+        "msg": "OK",
+        "data": { "url": "https://cdn.example.com/101/parsed.m3u8" }
+      }
+    }
+  ],
+  "tests": [
+    {
+      "name": "categories 解析首页标签",
+      "action": "categories",
+      "params": {},
+      "assert": "if (!Array.isArray(data) || data.length !== 3) throw new Error('categories count'); if (data[0].id !== 'tag:中文字幕') throw new Error('category id');"
+    },
+    {
+      "name": "list 解析最新列表",
+      "action": "list",
+      "params": { "page": 1, "category": "" },
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== '101') throw new Error('list item'); if (!data.items[0].cover || data.items[0].cover.indexOf('https://bh4066.top/') !== 0) throw new Error('cover'); if (data.totalPages !== 2 || !data.hasMore) throw new Error('page');"
+    },
+    {
+      "name": "search 关键字搜索",
+      "action": "search",
+      "params": { "query": "测试", "page": 1 },
+      "assert": "if (data.items.length !== 1 || data.items[0].title !== '搜索短剧') throw new Error('search');"
+    },
+    {
+      "name": "detail 解析分集",
+      "action": "detail",
+      "params": { "id": "101" },
+      "assert": "if (data.drama.dramaId !== '101' || data.chapters.length !== 2) throw new Error('detail'); if (data.chapters[0].id !== 'g0-0' || data.chapters[0].number !== 1) throw new Error('chapter');"
+    },
+    {
+      "name": "resolve 解析播放地址",
+      "action": "resolve",
+      "params": { "drama": { "dramaId": "101" }, "chapter": { "id": "g0-0" } },
+      "assert": "if (data.url !== 'https://cdn.example.com/101/parsed.m3u8') throw new Error('url'); if (data.format !== 'hls') throw new Error('format');"
+    }
+  ]
+}

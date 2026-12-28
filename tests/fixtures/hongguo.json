@@ -1,0 +1,167 @@
+{
+  "live": {
+    "detailId": "7722809479158320153"
+  },
+  "requests": [
+    {
+      "match": "^https://hongguoduanju\\.com/category/real-drama$",
+      "body": "<html><body><script>window._ROUTER_DATA = {\"loaderData\": {\"category_$\": {\"recommendList\": [{\"series_id\": \"7722809479158320153\", \"series_name\": \"一品布衣5：入蜀篇\", \"series_cover\": \"https://img.example/hg1.jpg\", \"series_intro\": \"测试简介一\", \"episode_cnt\": 5, \"episode_right_text\": \"更新至5集\", \"tags\": [\"古装\", \"权谋\"], \"hot_score_data\": {\"score\": 59252814, \"text\": \"5925万热度\"}}, {\"series_id\": \"7722809479158320999\", \"series_name\": \"雷震测试剧\", \"series_cover\": \"//img.example/hg2.jpg\", \"series_intro\": \"测试简介二\", \"episode_cnt\": 20, \"tags\": [\"悬疑\"]}], \"pagination\": {\"total\": 48, \"pageNum\": 1, \"pageSize\": 24, \"totalPages\": 2}}}};</script></body></html>"
+    },
+    {
+      "match": "^https://hongguoduanju\\.com/category/real-drama\\?page=2$",
+      "body": "<html><body><script>window._ROUTER_DATA = {\"loaderData\": {\"category_$\": {\"recommendList\": [{\"series_id\": \"7722809479158320888\", \"series_name\": \"第二页短剧\", \"series_cover\": \"https://img.example/hg3.jpg\", \"series_intro\": \"分页测试\", \"episode_cnt\": 12}], \"pagination\": {\"total\": 48, \"pageNum\": 2, \"pageSize\": 24, \"totalPages\": 2}}}};</script></body></html>"
+    },
+    {
+      "match": "^https://hongguoduanju\\.com/incent_resource/suggestion\\?app_id=8662&query=%E7%B2%BE%E5%BA%A6&count=50$",
+      "body": {
+        "isSuccess": true,
+        "suggest_list": [
+          {
+            "keyword": "7722067302526487614",
+            "name": "精确编号测试",
+            "word_type": "short_play_name",
+            "video_data": {
+              "series_id": 7722067302526487614,
+              "series_name": "精确编号测试",
+              "series_cover": "https://img.example/hg-precise.jpg",
+              "episode_cnt": 7,
+              "series_intro": "编号必须保持精确字符串"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "match": "^https://hongguoduanju\\.com/incent_resource/suggestion\\?app_id=8662&query=.*&count=50$",
+      "body": {
+        "isSuccess": true,
+        "suggest_list": [
+          {
+            "video_data": {
+              "series_id": "7722809479158320999",
+              "series_name": "雷震测试剧",
+              "series_cover": "https://img.example/hg2.jpg",
+              "series_intro": "搜索命中",
+              "episode_cnt": 20,
+              "tags": [
+                "悬疑"
+              ],
+              "category_name": "真人剧"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "match": "^https://hongguoduanju\\.com/detail\\?series_id=7722809479158320153$",
+      "body": "<html><body><script>window._ROUTER_DATA = {\"loaderData\": {\"detail_page\": {\"seriesDetail\": {\"series_id\": \"7722809479158320153\", \"series_name\": \"一品布衣5：入蜀篇\", \"series_cover\": \"https://img.example/hg1.jpg\", \"series_intro\": \"测试简介一\", \"episode_cnt\": 2, \"tags\": [\"古装\", \"权谋\"], \"vid_list\": [\"v1_CoU1AhEcbUWJo1DVJMTFeWtlut8\", \"v1_jHq9gtkJc8kPytU5ff21dyZoy-Y\"]}}}};</script></body></html>"
+    },
+    {
+      "match": "^https://hongguoduanju\\.com/player/7722809479158320153/v1_CoU1AhEcbUWJo1DVJMTFeWtlut8$",
+      "body": "<html><body><script>window._ROUTER_DATA = {\"loaderData\": {\"player_page\": {\"video_player_info\": {\"video_list\": [{\"main_url\": \"https://v3-hgweb.qznovelvod.com/demo/720p-video.mp4\", \"backup_url\": \"https://v26-hgweb.qznovelvod.com/demo/720p-backup.mp4\", \"definition\": \"720p\", \"format\": \"mp4\", \"codec_type\": \"h264\", \"width\": \"720\", \"height\": \"1280\"}, {\"main_url\": \"https://v11-hgweb.qznovelvod.com/demo/public-360p.mp4\", \"definition\": \"360p\", \"format\": \"mp4\", \"codec_type\": \"h264\", \"width\": \"360\", \"height\": \"640\"}]}}}};</script></body></html>"
+    },
+    {
+      "match": "^https://hongguoduanju\\.com/api/pc/danmaku\\?series_id=7722809479158320153&item_id=v1_CoU1AhEcbUWJo1DVJMTFeWtlut8&start_time=0&end_time=60&video_duration=180&count=50&offset=0$",
+      "body": {
+        "isSuccess": true,
+        "data": {
+          "has_more": false,
+          "next_offset": 0,
+          "items": [
+            {
+              "offset_time_ms": "1500",
+              "content": "前方高能",
+              "color": "16777215",
+              "mode": "1"
+            },
+            {
+              "offset_time_ms": "3200",
+              "content": "好看"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "tests": [
+    {
+      "action": "categories",
+      "name": "categories returns public categories",
+      "assert": "if (!Array.isArray(data) || data.length !== 3) throw new Error('expect 3 categories'); if (data[0].id !== 'short_play' || data[0].name !== '真人剧') throw new Error('bad category');"
+    },
+    {
+      "action": "list",
+      "name": "list parses category page",
+      "params": {
+        "category": "short_play",
+        "page": 1
+      },
+      "assert": "if (data.page !== 1 || data.totalPages !== 2 || data.hasMore !== true) throw new Error('bad pagination'); if (data.items.length !== 2) throw new Error('bad item count'); if (data.items[0].dramaId !== '7722809479158320153' || data.items[0].title !== '一品布衣5：入蜀篇') throw new Error('bad first item'); if (data.items[0].episodes !== 5 || data.items[0].badge !== '更新至5集') throw new Error('bad episode metadata'); if (data.items[0].cover !== 'https://img.example/hg1.jpg') throw new Error('bad cover'); if (data.items[1].cover !== '//img.example/hg2.jpg') throw new Error('bad protocol-relative cover');"
+    },
+    {
+      "action": "list",
+      "name": "list parses page 2",
+      "params": {
+        "category": "short_play",
+        "page": 2
+      },
+      "assert": "if (data.page !== 2 || data.hasMore !== false || data.totalPages !== 2) throw new Error('bad page 2 pagination'); if (data.items.length !== 1 || data.items[0].dramaId !== '7722809479158320888') throw new Error('bad page 2 item');"
+    },
+    {
+      "action": "search",
+      "name": "search parses api result",
+      "params": {
+        "query": "雷震",
+        "page": 1
+      },
+      "assert": "if (data.items.length !== 1) throw new Error('bad search count'); if (data.items[0].dramaId !== '7722809479158320999' || data.items[0].title !== '雷震测试剧') throw new Error('bad search result');"
+    },
+    {
+      "action": "search",
+      "name": "search keeps exact string id when numeric series_id loses precision",
+      "params": {
+        "query": "精度",
+        "page": 1
+      },
+      "assert": "if (data.items.length !== 1) throw new Error('bad precision count'); if (data.items[0].dramaId !== '7722067302526487614') throw new Error('precision lost: '+data.items[0].dramaId); if (data.items[0].title !== '精确编号测试' || !data.items[0].cover) throw new Error('bad precision item');"
+    },
+    {
+      "action": "detail",
+      "name": "detail returns chapters",
+      "params": {
+        "id": "7722809479158320153"
+      },
+      "assert": "if (data.drama.title !== '一品布衣5：入蜀篇' || data.drama.dramaId !== '7722809479158320153') throw new Error('bad drama'); if (data.chapters.length !== 2) throw new Error('bad chapter count'); if (data.chapters[0].id !== 'ep-1-v1_CoU1AhEcbUWJo1DVJMTFeWtlut8') throw new Error('bad chapter id'); if (data.chapters[1].number !== 2 || data.chapters[1].title !== '第 2 集') throw new Error('bad chapter number'); if (data.chapters[0].pageUrl !== 'https://hongguoduanju.com/player/7722809479158320153/v1_CoU1AhEcbUWJo1DVJMTFeWtlut8') throw new Error('bad pageUrl');"
+    },
+    {
+      "action": "resolve",
+      "name": "公开播放线路、清晰度与弹幕",
+      "params": {
+        "drama": {
+          "dramaId": "7722809479158320153"
+        },
+        "chapter": {
+          "id": "ep-1-v1_CoU1AhEcbUWJo1DVJMTFeWtlut8",
+          "number": 1,
+          "pageUrl": "https://hongguoduanju.com/player/7722809479158320153/v1_CoU1AhEcbUWJo1DVJMTFeWtlut8"
+        },
+        "quality": 720
+      },
+      "assert": "if (data.url !== 'https://v3-hgweb.qznovelvod.com/demo/720p-video.mp4') throw new Error('bad primary url: ' + data.url); if (data.format !== 'mp4') throw new Error('bad format'); if (data.cencKey) throw new Error('unexpected key'); if (!Array.isArray(data.routes) || data.routes.length < 2) throw new Error('missing routes'); if (!Array.isArray(data.qualities) || data.qualities.indexOf(360) < 0 || data.qualities.indexOf(720) < 0) throw new Error('bad qualities: ' + JSON.stringify(data.qualities)); if (!data.danmakuId || data.danmakuId.indexOf('v1_CoU1AhEcbUWJo1DVJMTFeWtlut8') < 0) throw new Error('bad danmakuId'); if (!data.headers || !data.headers.Referer) throw new Error('missing headers');"
+    },
+    {
+      "action": "danmaku",
+      "name": "danmaku parses items",
+      "params": {
+        "drama": {
+          "dramaId": "7722809479158320153"
+        },
+        "chapter": {
+          "id": "ep-1-v1_CoU1AhEcbUWJo1DVJMTFeWtlut8",
+          "pageUrl": "https://hongguoduanju.com/player/7722809479158320153/v1_CoU1AhEcbUWJo1DVJMTFeWtlut8"
+        }
+      },
+      "assert": "if (!Array.isArray(data.items) || data.items.length !== 2) throw new Error('bad danmaku count'); if (data.items[0].timeMs !== 1500 || data.items[0].text !== '前方高能') throw new Error('bad danmaku item'); if (data.items[1].text !== '好看' || data.items[1].timeMs !== 3200) throw new Error('bad second danmaku');"
+    }
+  ]
+}

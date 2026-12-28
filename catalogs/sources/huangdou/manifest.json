@@ -1,0 +1,17 @@
+{
+  "id": "huangdou",
+  "name": "黄豆",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "adult": true,
+  "description": "黄豆短剧 · 在线搜索",
+  "hosts": [
+    "ferncider.cc",
+    "onyxripple.cc",
+    "reeflumen.cc",
+    "niniharbor.top",
+    "halomeadow.top",
+    "larksummit.icu"
+  ],
+  "capabilities": ["search"]
+}

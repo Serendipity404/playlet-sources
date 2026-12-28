@@ -1,0 +1,10 @@
+{
+  "id": "beabox",
+  "name": "笔盒",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "adult": true,
+  "description": "限制级站源",
+  "hosts": ["bh4066.top", "beabox.cc", "beabox.live", "bihe102.com"],
+  "capabilities": ["search"]
+}

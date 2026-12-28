@@ -1,0 +1,10 @@
+{
+  "id": "guipian",
+  "name": "鬼片",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "adult": false,
+  "description": "恐怖片 · 电视剧 · 动漫",
+  "hosts": ["guipianwu.com", "www.guipianwu.com"],
+  "capabilities": ["search"]
+}

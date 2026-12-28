@@ -1,0 +1,102 @@
+{
+  "requests": [
+    {
+      "method": "POST",
+      "url": "https://jinguoduanju.app/api/v1/auth/device",
+      "body": {"code": 0, "data": {"token": "jgdj-token-1"}}
+    },
+    {
+      "match": "^https://jinguoduanju\\.app/api/v1/top-navigation$",
+      "body": {"code": 0, "data": [
+        {"id": 11, "frontendName": "都市", "active": true, "valid": true},
+        {"id": 12, "frontendName": "系统", "targetType": "SYSTEM", "active": true},
+        {"id": 13, "frontendName": "隐藏", "active": false}
+      ]}
+    },
+    {
+      "match": "^https://jinguoduanju\\.app/api/v1/filter-config$",
+      "body": {"code": 0, "data": [
+        {"active": true, "frontendVisible": true, "tags": [{"id": 21, "name": "悬疑", "active": true, "frontendVisible": true}]}
+      ]}
+    },
+    {
+      "match": "^https://jinguoduanju\\.app/api/v1/dramas\\?displayArea=HOME_FEED&sort=latest$",
+      "body": {"code": 0, "data": {"dramas": [
+        {"id": 9001, "title": "测试短剧", "coverUrl": "/cover/9001.jpg", "description": "简介", "episodeCount": 2, "tags": ["都市"]}
+      ]}}
+    },
+    {
+      "match": "^https://jinguoduanju\\.app/api/v1/dramas\\?sort=latest&tags=21$",
+      "body": {"code": 0, "data": [
+        {"id": 9002, "title": "悬疑短剧", "episodeCount": 10}
+      ]}
+    },
+    {
+      "match": "^https://jinguoduanju\\.app/api/v1/dramas\\?q=%E6%B5%8B%E8%AF%95&sort=latest$",
+      "body": {"code": 0, "data": {"list": [
+        {"id": 9001, "title": "测试短剧", "episodeCount": 2}
+      ]}}
+    },
+    {
+      "match": "^https://jinguoduanju\\.app/api/v1/dramas/9001$",
+      "body": {"code": 0, "data": {
+        "drama": {"id": 9001, "title": "测试短剧", "coverUrl": "https://cdn.jinguoduanju.app/9001.jpg", "description": "完整简介", "episodeCount": 2, "tags": ["都市", "悬疑"]},
+        "episodes": [
+          {"id": 501, "number": 1, "title": "开局"},
+          {"id": 502, "number": 2, "title": ""}
+        ]
+      }}
+    },
+    {
+      "match": "^https://jinguoduanju\\.app/api/v1/episodes/501/play$",
+      "body": {"code": 0, "data": {"episodeId": 501, "videoUrl": "https://cdn.jinguoduanju.app/hls/9001/index.m3u8", "allowance": {"allowed": true}}}
+    },
+    {
+      "match": "^https://jinguoduanju\\.app/api/v1/episodes/502/play$",
+      "body": {"code": 0, "data": {"episodeId": 502, "allowance": {"allowed": false}, "videoUrl": ""}}
+    }
+  ],
+  "tests": [
+    {
+      "action": "categories",
+      "name": "categories merges navigation and tags",
+      "assert": "if (!Array.isArray(data) || data.length !== 4) throw new Error('expect 4 categories'); if (data[0].id !== 'home' || data[1].id !== 'heat') throw new Error('bad default'); if (data[2].id !== 'nav:11' || data[2].name !== '都市') throw new Error('bad nav'); if (data[3].id !== 'tag:21' || data[3].name !== '悬疑') throw new Error('bad tag');"
+    },
+    {
+      "action": "list",
+      "name": "list home maps drama fields",
+      "params": {"category": "home", "page": 1},
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== '9001' || data.items[0].title !== '测试短剧') throw new Error('bad item'); if (data.items[0].episodes !== 2 || data.items[0].cover !== 'https://jinguoduanju.app/cover/9001.jpg') throw new Error('bad meta'); if (data.hasMore || data.page !== 1) throw new Error('bad paging');"
+    },
+    {
+      "action": "list",
+      "name": "list tag category",
+      "params": {"category": "tag:21", "page": 1},
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== '9002' || data.items[0].title !== '悬疑短剧') throw new Error('bad tag list'); if (data.items[0].episodes !== 10) throw new Error('bad episodes');"
+    },
+    {
+      "action": "search",
+      "name": "search encodes query",
+      "params": {"query": "测试", "page": 1},
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== '9001') throw new Error('bad search');"
+    },
+    {
+      "action": "detail",
+      "name": "detail maps chapters",
+      "params": {"id": "9001"},
+      "assert": "if (data.drama.dramaId !== '9001' || data.drama.episodes !== 2 || data.drama.tags[1] !== '悬疑') throw new Error('bad drama'); if (data.chapters.length !== 2) throw new Error('bad chapters'); if (data.chapters[0].id !== '501' || data.chapters[0].title !== '开局' || data.chapters[0].number !== 1) throw new Error('bad first chapter'); if (data.chapters[1].id !== '502' || data.chapters[1].title !== '第2集' || data.chapters[1].number !== 2) throw new Error('bad second chapter');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve returns hls url",
+      "params": {"drama": {"dramaId": "9001"}, "chapter": {"id": "501", "number": 1}},
+      "assert": "if (data.url !== 'https://cdn.jinguoduanju.app/hls/9001/index.m3u8') throw new Error('bad url'); if (data.format !== 'hls') throw new Error('bad format'); if (data.headers.Referer !== 'https://jinguoduanju.app/') throw new Error('bad referer');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve locked episode reports error",
+      "params": {"drama": {"dramaId": "9001"}, "chapter": {"id": "502", "number": 2}},
+      "expectError": true
+    }
+  ]
+}

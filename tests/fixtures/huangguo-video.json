@@ -1,0 +1,59 @@
+{
+  "requests": [
+    {
+      "match": "^https://huangguo\\.video/videos$",
+      "body": "<html><body><nav><a href=\"/videos?category=1\">推荐</a><a href=\"/videos?category=2\">短剧</a><a href=\"/videos?category=1\">重复</a></nav></body></html>"
+    },
+    {
+      "match": "^https://huangguo\\.video/videos\\?page=1$",
+      "body": "<html><body><article class=\"video-card\"><a href=\"/series/abc123\"><img alt=\"测试剧集\" data-src=\"/cover/abc.jpg\"><span class=\"bg-black/55\">更新至 3 集</span></a></article><article class=\"video-card\"><a href=\"/video/xyz9\"><img alt=\"测试视频\" src=\"https://img.example/v.jpg\"><span class=\"bg-black/55\">00:30</span></a></article></body></html>"
+    },
+    {
+      "match": "^https://huangguo\\.video/search\\?keyword=%E6%B5%8B%E8%AF%95$",
+      "body": "<html><body><article class=\"video-card\"><a href=\"/series/abc123\"><img alt=\"测试剧集\" data-src=\"/cover/abc.jpg\"></a></article></body></html>"
+    },
+    {
+      "match": "^https://huangguo\\.video/series/abc123$",
+      "body": "<html><head><meta property=\"og:title\" content=\"测试剧集\"><meta name=\"description\" content=\"剧集简介\"><meta property=\"og:image\" content=\"/cover/abc.jpg\"></head><body><h1>测试剧集</h1><span class=\"hg-tag\">悬疑</span><p class=\"hg-web-detail__meta\">全 3 集</p><a href=\"/video/ep1\" title=\"第1集\">第1集</a><a href=\"/video/ep2\" title=\"第2集\">第2集</a><a href=\"/video/ep3\">第3集</a></body></html>"
+    },
+    {
+      "match": "^https://huangguo\\.video/video/ep1$",
+      "body": "<html><body><video data-hls=\"https://huangguo.video/api/media/ep1.m3u8\"></video></body></html>"
+    },
+    {
+      "match": "^https://huangguo\\.video/api/preview-token$",
+      "body": {"ok": true, "token": "tok_test_123", "expires_in": 600}
+    }
+  ],
+  "tests": [
+    {
+      "action": "categories",
+      "name": "categories parse filtered",
+      "assert": "if (!Array.isArray(data) || data.length !== 2) throw new Error('expect 2 categories'); if (data[0].id !== '1' || data[0].name !== '推荐') throw new Error('bad category');"
+    },
+    {
+      "action": "list",
+      "name": "list parses cards",
+      "params": {"page": 1, "category": ""},
+      "assert": "if (data.items.length !== 2 || data.page !== 1) throw new Error('bad list'); if (data.items[0].dramaId !== 'series/abc123' || data.items[0].episodes !== 3) throw new Error('bad series card'); if (data.items[0].cover !== 'https://huangguo.video/cover/abc.jpg') throw new Error('bad cover'); if (data.items[1].dramaId !== 'video/xyz9') throw new Error('bad video card');"
+    },
+    {
+      "action": "search",
+      "name": "search parses cards",
+      "params": {"query": "测试", "page": 1},
+      "assert": "if (data.items.length !== 1 || data.items[0].title !== '测试剧集') throw new Error('bad search');"
+    },
+    {
+      "action": "detail",
+      "name": "detail returns chapters",
+      "params": {"id": "series/abc123"},
+      "assert": "if (data.drama.title !== '测试剧集' || data.drama.episodes !== 3) throw new Error('bad drama'); if (data.chapters.length !== 3) throw new Error('bad chapters'); if (data.chapters[0].number !== 1 || data.chapters[0].id !== 'series/abc123:video/ep1') throw new Error('bad chapter'); if (data.chapters[1].pageUrl !== 'https://huangguo.video/video/ep2') throw new Error('bad pageUrl');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve extracts hls and preview token",
+      "params": {"drama": {"dramaId": "series/abc123"}, "chapter": {"id": "series/abc123:video/ep1", "number": 1, "pageUrl": "https://huangguo.video/video/ep1"}},
+      "assert": "if (data.url !== 'https://huangguo.video/api/media/ep1.m3u8') throw new Error('bad url'); if (data.format !== 'hls') throw new Error('bad format'); if (!data.headers || data.headers['X-Preview-Token'] !== 'tok_test_123') throw new Error('missing preview token'); if (data.headers.Referer !== 'https://huangguo.video/video/ep1') throw new Error('bad referer');"
+    }
+  ]
+}

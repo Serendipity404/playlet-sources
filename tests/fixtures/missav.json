@@ -1,0 +1,65 @@
+{
+  "requests": [
+    {
+      "match": "^https://missav\\.ai/cn/genres$",
+      "body": "<html><body><a href=\"/cn/genres/uncensored\">无码</a><a href=\"/cn/genres/hd\">高清</a><a href=\"/genres/uncensored\">无码短片</a><a href=\"/cn/genres/search\">搜索</a></body></html>"
+    },
+    {
+      "match": "^https://missav\\.ai/cn/new\\?page=1$",
+      "body": "<html><body><div class=\"thumbnail group\"><a href=\"/cn/abcd-1234\"><div class=\"relative\"><img data-src=\"/thumbs/abcd.jpg\"><span class=\"absolute bottom-1 left-1\">02:30</span></div><div class=\"my-2\">测试视频标题</div></a></div><a href=\"/cn/new?page=2\">下一页</a></body></html>"
+    },
+    {
+      "match": "^https://missav\\.ai/cn/genres/uncensored\\?page=1$",
+      "body": "<html><body><div class=\"thumbnail group\"><a href=\"/cn/wxyz-5555\"><div class=\"relative\"><img src=\"https://static.missav.ai/wxyz.jpg\"></div><div class=\"my-2\">分类视频</div></a></div></body></html>"
+    },
+    {
+      "match": "^https://missav\\.ai/cn/search/%E6%B5%8B%E8%AF%95\\?page=1$",
+      "body": "<html><body><div class=\"thumbnail group\"><a href=\"/cn/search-item\"><div class=\"relative\"><img data-src=\"/thumbs/s.jpg\"></div><div class=\"my-2\">搜索视频</div></a></div></body></html>"
+    },
+    {
+      "match": "^https://missav\\.ai/cn/abcd-1234$",
+      "body": "<html><head><meta property=\"og:title\" content=\"测试视频标题\"><meta property=\"og:image\" content=\"/img/abcd.jpg\"><meta name=\"description\" content=\"详情简介\"></head><body><h1>测试视频标题</h1><video data-poster=\"/poster.jpg\"></video><a href=\"/cn/genres/uncensored\">无码</a><a href=\"/cn/genres/hd\">高清</a></body></html>"
+    },
+    {
+      "match": "^https://missav\\.ai/cn/efgh-5678$",
+      "body": "<html><body><script>var a=\"https://surrit.com/11111111-2222-3333-4444-555555555555/playlist.m3u8\";var b=\"https://cdn.missav.ai/720p/efgh/index.m3u8\";var c=\"https://cdn.missav.ai/1080p/efgh/index.m3u8\";</script></body></html>"
+    }
+  ],
+  "tests": [
+    {
+      "action": "categories",
+      "name": "categories parses genres and keeps shortest name",
+      "assert": "if (!Array.isArray(data) || data.length !== 2) throw new Error('expect 2 categories'); if (data[0].id !== 'uncensored' || data[0].name !== '无码') throw new Error('bad first'); if (data[1].id !== 'hd' || data[1].name !== '高清') throw new Error('bad second');"
+    },
+    {
+      "action": "list",
+      "name": "list new parses cards and paging",
+      "params": {"page": 1, "category": ""},
+      "assert": "if (data.items.length !== 1) throw new Error('bad len'); var it = data.items[0]; if (it.dramaId !== 'abcd-1234' || it.title !== '测试视频标题') throw new Error('bad item'); if (it.cover !== 'https://missav.ai/thumbs/abcd.jpg') throw new Error('bad cover'); if (it.badge !== '02:30') throw new Error('bad badge'); if (!data.hasMore || data.totalPages !== 2) throw new Error('bad paging');"
+    },
+    {
+      "action": "list",
+      "name": "list genre category",
+      "params": {"page": 1, "category": "uncensored"},
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== 'wxyz-5555') throw new Error('bad genre list'); if (data.items[0].cover !== 'https://static.missav.ai/wxyz.jpg') throw new Error('bad cover'); if (data.hasMore) throw new Error('bad more');"
+    },
+    {
+      "action": "search",
+      "name": "search encodes query",
+      "params": {"query": "测试", "page": 1},
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== 'search-item') throw new Error('bad search');"
+    },
+    {
+      "action": "detail",
+      "name": "detail maps metadata and tags",
+      "params": {"id": "abcd-1234"},
+      "assert": "if (data.drama.dramaId !== 'abcd-1234' || data.drama.title !== '测试视频标题') throw new Error('bad drama'); if (data.drama.cover !== 'https://missav.ai/img/abcd.jpg') throw new Error('bad cover'); if (data.drama.description !== '详情简介') throw new Error('bad desc'); if (data.drama.tags.length !== 2 || data.drama.tags[0] !== '无码') throw new Error('bad tags'); if (data.chapters.length !== 1 || data.chapters[0].id !== 'abcd-1234' || data.chapters[0].number !== 1) throw new Error('bad chapter');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve picks requested quality route",
+      "params": {"drama": {"dramaId": "efgh-5678"}, "chapter": {"id": "efgh-5678", "number": 1}, "quality": 720},
+      "assert": "if (data.url !== 'https://cdn.missav.ai/720p/efgh/index.m3u8') throw new Error('bad url'); if (data.format !== 'hls' || data.quality !== 720) throw new Error('bad format'); if (!data.routes || data.routes.length !== 3) throw new Error('bad routes'); if (!data.qualities || data.qualities[0] !== 1080 || data.qualities[1] !== 720) throw new Error('bad qualities'); if (data.headers.Referer !== 'https://missav.ai/cn/efgh-5678') throw new Error('bad referer');"
+    }
+  ]
+}

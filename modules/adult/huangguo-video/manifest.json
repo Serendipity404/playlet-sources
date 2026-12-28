@@ -1,0 +1,11 @@
+{
+  "id": "huangguo-video",
+  "name": "黄果视频",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "minAppVersion": "1.0.0",
+  "adult": true,
+  "description": "限制级站源，黄果视频剧集与短视频",
+  "hosts": ["huangguo.video"],
+  "capabilities": ["search"]
+}

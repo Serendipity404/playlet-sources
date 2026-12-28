@@ -1,0 +1,88 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://guipianwu.com/list/3.html",
+      "body": "<html><body><ul class=\"row video-list video-film-list clearfix\"><li><a class=\"video-link\" href=\"/nv/101.html\" title=\"测试鬼片一\"><img data-original=\"/cover/101.jpg\"><div class=\"video-duration\">HD中字</div></a></li><li><a class=\"video-link\" href=\"/nv/102.html\" title=\"测试鬼片二\"><img data-background=\"https://img.example.com/102.jpg\"><div class=\"video-duration\">更新至2集</div></a></li></ul><div class=\"pagination\"><a href=\"/list/3_2.html\">2</a></div></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://guipianwu.com/xml/rss.xml",
+      "body": "<rss><channel><item><title><![CDATA[测试鬼片一]]></title><link>https://guipianwu.com/nv/101.html</link></item><item><title>其他影片</title><link>https://guipianwu.com/nv/109.html</link></item><item><title>测试鬼片二</title><link>https://guipianwu.com/nv/102.html</link></item></channel></rss>"
+    },
+    {
+      "method": "GET",
+      "url": "https://guipianwu.com/nv/101.html",
+      "body": "<html><body><h1 class=\"media-title\">测试鬼片一</h1><div class=\"detail-img\"><img src=\"/cover/101.jpg\"></div><ul><li>简介：一段测试简介内容</li><li>年份：<span>2024</span></li><li>导演：<span><a href=\"/search/1\">张三</a></span></li><li>主演：<span><a href=\"/s/1\">李四</a> <a href=\"/s/2\">王五</a></span></li><li>地区：<span><a href=\"/area/1\">大陆</a></span></li><li>状态：<span>HD</span></li></ul><ul class=\"nav\"><li class=\"swiper-slide ewave-tab active\" data-target=\"#ewave-playlist-1\">线路一</li><li class=\"swiper-slide ewave-tab\" data-target=\"#ewave-playlist-2\">线路二</li></ul><div id=\"ewave-playlist-2\"><ul><li><a title='第2集' href='/play/101-2.html'>第2集</a></li><li><a title='第1集' href='/play/101-1.html'>第1集</a></li></ul><div class=\"playlist-slide-line\"></div></div><div id=\"ewave-playlist-1\"><ul><li><a title='第1集' href='/play/101-1.html'>第1集</a></li></ul><div class=\"playlist-slide-line\"></div></div></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://guipianwu.com/nv/999.html",
+      "body": "<html><head><title>提示信息</title></head><body>影片不存在</body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://guipianwu.com/play/101-1.html",
+      "body": "<html><body><script>var now = \"https://cdn.example.com/guipian/101-1.m3u8\";</script></body></html>"
+    }
+  ],
+  "tests": [
+    {
+      "name": "categories 返回静态分类",
+      "action": "categories",
+      "params": {},
+      "assert": "if (!Array.isArray(data) || data.length !== 19) throw new Error('categories count'); if (data[0].id !== '3' || data[0].name !== '恐怖片') throw new Error('category first');"
+    },
+    {
+      "name": "list 解析分类列表和分页",
+      "action": "list",
+      "params": {
+        "page": 1,
+        "category": "3"
+      },
+      "assert": "if (data.items.length !== 2) throw new Error('list count'); if (data.items[0].dramaId !== '101' || data.items[0].title !== '测试鬼片一') throw new Error('list first'); if (data.items[0].cover !== 'https://guipianwu.com/cover/101.jpg') throw new Error('cover'); if (data.items[0].badge !== 'HD中字') throw new Error('badge'); if (data.items[1].cover !== 'https://img.example.com/102.jpg') throw new Error('background cover'); if (data.totalPages !== 2 || data.hasMore !== true || data.page !== 1) throw new Error('page');"
+    },
+    {
+      "name": "search 过滤 RSS 标题",
+      "action": "search",
+      "params": {
+        "query": "测试",
+        "page": 1
+      },
+      "assert": "if (data.items.length !== 2) throw new Error('search count'); if (data.items[0].dramaId !== '101' || data.items[0].title !== '测试鬼片一') throw new Error('search first'); if (data.items[1].dramaId !== '102') throw new Error('search second'); if (data.hasMore !== false || data.totalPages !== 1) throw new Error('search page');"
+    },
+    {
+      "name": "detail 解析信息和播放线路",
+      "action": "detail",
+      "params": {
+        "id": "101"
+      },
+      "assert": "if (data.drama.dramaId !== '101' || data.drama.title !== '测试鬼片一') throw new Error('drama'); if (data.drama.cover !== 'https://guipianwu.com/cover/101.jpg') throw new Error('cover'); if (data.drama.description !== '一段测试简介内容') throw new Error('desc'); if (data.drama.badge !== 'HD') throw new Error('badge'); if (!data.drama.tags || data.drama.tags.indexOf('2024年') < 0 || data.drama.tags.indexOf('大陆') < 0) throw new Error('tags'); if (data.drama.episodes !== 2 || data.chapters.length !== 2) throw new Error('episode count'); if (data.chapters[0].id !== 'https://guipianwu.com/play/101-1.html' || data.chapters[0].number !== 1) throw new Error('chapter first'); if (data.chapters[1].pageUrl !== 'https://guipianwu.com/play/101-2.html' || data.chapters[1].number !== 2) throw new Error('chapter second');"
+    },
+    {
+      "name": "detail 不存在影片返回 not_found",
+      "action": "detail",
+      "params": {
+        "id": "999"
+      },
+      "expectError": true
+    },
+    {
+      "name": "resolve 解析播放页 m3u8",
+      "action": "resolve",
+      "params": {
+        "drama": {
+          "dramaId": "101"
+        },
+        "chapter": {
+          "id": "https://guipianwu.com/play/101-1.html",
+          "pageUrl": "https://guipianwu.com/play/101-1.html"
+        }
+      },
+      "assert": "if (data.url !== 'https://cdn.example.com/guipian/101-1.m3u8') throw new Error('url'); if (data.format !== 'hls') throw new Error('format'); if (data.headers.Referer !== 'https://guipianwu.com/') throw new Error('referer');"
+    }
+  ],
+  "live": {
+    "detailId": "101"
+  }
+}

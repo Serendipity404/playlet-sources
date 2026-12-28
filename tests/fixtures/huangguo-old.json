@@ -1,0 +1,229 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://d2pypzndaqisk.cloudfront.net/",
+      "body": "<!doctype html><html><head><script src=\"/js/other.js\"></script><script src=\"/js/main-test.js\"></script></head><body></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://d2pypzndaqisk.cloudfront.net/js/main-test.js",
+      "body": "var x={};n(Dm,\"interfaceKey\",\"0123456789abcdef0123456789abcdef\");n(Dm,\"parameterKey\",\"1234567890abcdef\");n(Dm,\"parameterIv\",\"fedcba0987654321\");var hosts=[\"d18ka9rqpfd3lo.cloudfront.net\"];"
+    },
+    {
+      "method": "POST",
+      "url": "https://dr6skssi3nxbk.cloudfront.net/api/app/mine/login/h5",
+      "body": {
+        "code": 200,
+        "msg": "success",
+        "hash": false,
+        "data": { "token": "tok_fixture_123", "id": "guest1" }
+      }
+    },
+    {
+      "method": "GET",
+      "url": "https://dr6skssi3nxbk.cloudfront.net/api/app/playlet-tab/all",
+      "body": {
+        "code": 200,
+        "msg": "success",
+        "hash": false,
+        "data": {
+          "list": [
+            { "id": "tab1", "name": "推荐" },
+            { "id": "tab2", "name": "分类" },
+            { "id": "", "name": "空分类" },
+            { "id": "bad|id", "name": "坏分类" }
+          ]
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "match": "^https://dr6skssi3nxbk\\.cloudfront\\.net/api/app/playlet/home/tab/tab1\\?data=.*",
+      "body": {
+        "code": 200,
+        "msg": "success",
+        "hash": false,
+        "data": {
+          "list": [
+            {
+              "id": "d1",
+              "title": "测试短剧一",
+              "desc": "一段测试简介",
+              "coverUrl": "upload/cover/d1.jpg",
+              "tagNames": ["悬疑", "剧情"],
+              "remark": "更新至 2 集",
+              "totalEpisode": 2,
+              "categoryName": "推荐"
+            },
+            {
+              "id": "d2",
+              "name": "搜索目标",
+              "cover": "custom/cover/d2.webp",
+              "tags": ["爱情", "0123456789abcdef01234567"],
+              "remark": "已完结",
+              "totalEpisode": 1
+            }
+          ],
+          "hasNext": false
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "match": "^https://dr6skssi3nxbk\\.cloudfront\\.net/api/app/playlet/home/tab/tab2\\?data=.*",
+      "body": {
+        "code": 200,
+        "msg": "success",
+        "hash": false,
+        "data": {
+          "list": [
+            {
+              "id": "d3",
+              "title": "另一个剧",
+              "description": "搜索目标出现",
+              "cover": [{ "url": "https://img.example.com/d3.jpg" }],
+              "tags": ["动作"],
+              "totalEpisode": 3
+            }
+          ],
+          "hasNext": false
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "url": "https://dr6skssi3nxbk.cloudfront.net/api/app/playlet/detail/d1",
+      "body": {
+        "code": 200,
+        "msg": "success",
+        "hash": false,
+        "data": {
+          "id": "d1",
+          "title": "测试短剧一",
+          "desc": "一段测试简介",
+          "coverUrl": "upload/cover/d1.jpg",
+          "categoryName": "推荐",
+          "tagNames": ["悬疑"],
+          "remark": "更新至 2 集",
+          "totalEpisode": 2,
+          "chapters": [
+            { "id": "c1", "title": "第1集", "currentEpisode": 1, "videoUrl": "path/to/ep1.m3u8" },
+            { "id": "c2", "title": "第2集", "currentEpisode": 2, "videoUrl": "https://cdn.example.com/d1/ep2.m3u8" }
+          ]
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "url": "https://dr6skssi3nxbk.cloudfront.net/api/app/playlet/detail/d2",
+      "body": {
+        "code": 200,
+        "msg": "success",
+        "hash": false,
+        "data": {
+          "id": "d2",
+          "name": "搜索目标",
+          "cover": "custom/cover/d2.webp",
+          "remark": "已完结",
+          "totalEpisode": 1
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "url": "https://dr6skssi3nxbk.cloudfront.net/api/app/playlet-chapter/list/d2",
+      "body": {
+        "code": 200,
+        "msg": "success",
+        "hash": false,
+        "data": [
+          { "id": "e1", "title": "第 1 集", "currentEpisode": 1, "videoUrl": "/video/d2/e1.m3u8" }
+        ]
+      }
+    }
+  ],
+  "tests": [
+    {
+      "name": "categories 解析并过滤分类",
+      "action": "categories",
+      "params": {},
+      "assert": "if (!Array.isArray(data) || data.length !== 2) throw new Error('categories count'); if (data[0].id !== 'tab1' || data[0].name !== '推荐') throw new Error('category item'); if (data[1].id !== 'tab2') throw new Error('category order');"
+    },
+    {
+      "name": "list 指定分类并映射字段",
+      "action": "list",
+      "params": { "page": 1, "category": "tab1" },
+      "assert": "if (data.page !== 1 || data.hasMore !== false || data.totalPages !== 1) throw new Error('page state'); if (data.items.length !== 2) throw new Error('items count'); var a=data.items[0]; if (a.dramaId !== 'd1' || a.title !== '测试短剧一') throw new Error('item id/title'); if (a.cover !== 'https://pic.zdmhyg.cn/upload/cover/d1.jpg') throw new Error('cover upload: '+a.cover); if (a.episodes !== 2 || a.badge !== '更新至 2 集') throw new Error('episodes/badge'); if (a.tags.length !== 2 || a.category !== 'tab1' || a.categoryName !== '推荐') throw new Error('tags/category'); var b=data.items[1]; if (b.cover !== 'https://zzzznnn.lkkwip.cn/custom/cover/d2.webp') throw new Error('cover default: '+b.cover); if (b.tags.length !== 1 || b.tags[0] !== '爱情') throw new Error('tag filter');"
+    },
+    {
+      "name": "list 全部分类合并去重",
+      "action": "list",
+      "params": { "page": 1, "category": "" },
+      "assert": "if (data.items.length !== 3) throw new Error('merged count'); var ids=data.items.map(function(x){return x.dramaId;}); if (ids.join(',') !== 'd1,d2,d3') throw new Error('merged ids '+ids.join(',')); if (data.items[2].cover !== 'https://img.example.com/d3.jpg') throw new Error('absolute cover');"
+    },
+    {
+      "name": "list 无效分类报错",
+      "action": "list",
+      "params": { "page": 1, "category": "missing" },
+      "expectError": true
+    },
+    {
+      "name": "search 跨分类匹配与去重",
+      "action": "search",
+      "params": { "query": "搜索目标", "page": 1 },
+      "assert": "if (data.items.length !== 2) throw new Error('search count '+data.items.length); if (data.items[0].dramaId !== 'd2' || data.items[1].dramaId !== 'd3') throw new Error('search ids'); if (data.hasMore !== false || data.totalPages !== 1) throw new Error('search page');"
+    },
+    {
+      "name": "search 空关键字返回空列表",
+      "action": "search",
+      "params": { "query": "   ", "page": 1 },
+      "assert": "if (data.items.length !== 0 || data.hasMore !== false) throw new Error('empty search');"
+    },
+    {
+      "name": "detail 解析内嵌分集",
+      "action": "detail",
+      "params": { "id": "d1" },
+      "assert": "if (data.drama.dramaId !== 'd1' || data.drama.title !== '测试短剧一') throw new Error('drama'); if (data.drama.cover !== 'https://pic.zdmhyg.cn/upload/cover/d1.jpg') throw new Error('cover'); if (data.chapters.length !== 2) throw new Error('chapter count'); var c0=data.chapters[0]; if (c0.id !== 'd1:c1' || c0.number !== 1 || c0.title !== '第1集') throw new Error('chapter0'); if (c0.videoUrl !== 'path/to/ep1.m3u8') throw new Error('videoUrl'); if (data.chapters[1].id !== 'd1:c2' || data.chapters[1].number !== 2) throw new Error('chapter1');"
+    },
+    {
+      "name": "detail 缺少内嵌分集时回退分集列表",
+      "action": "detail",
+      "params": { "id": "d2" },
+      "assert": "if (data.drama.dramaId !== 'd2' || data.drama.title !== '搜索目标') throw new Error('drama'); if (data.chapters.length !== 1 || data.chapters[0].id !== 'd2:e1' || data.chapters[0].number !== 1) throw new Error('fallback chapters'); if (data.drama.episodes !== 1) throw new Error('episodes');"
+    },
+    {
+      "name": "resolve 返回相对路径的 m3u8 地址",
+      "action": "resolve",
+      "params": {
+        "drama": { "dramaId": "d1" },
+        "chapter": { "id": "d1:c1", "number": 1, "videoUrl": "path/to/ep1.m3u8" }
+      },
+      "assert": "if (data.url !== 'https://dr6skssi3nxbk.cloudfront.net/api/app/vid/h5/m3u8/path%2Fto%2Fep1.m3u8?c=https%3A%2F%2Fsjljsla.lkkwip.cn&token=tok_fixture_123') throw new Error('url '+data.url); if (data.format !== 'hls') throw new Error('format'); if (data.headers.Referer !== 'https://d2pypzndaqisk.cloudfront.net/') throw new Error('referer');"
+    },
+    {
+      "name": "resolve 直接返回绝对播放地址",
+      "action": "resolve",
+      "params": {
+        "drama": { "dramaId": "d1" },
+        "chapter": { "id": "d1:c2", "number": 2, "videoUrl": "https://cdn.example.com/d1/ep2.m3u8" }
+      },
+      "assert": "if (data.url !== 'https://cdn.example.com/d1/ep2.m3u8' || data.format !== 'hls') throw new Error('direct url');"
+    },
+    {
+      "name": "resolve 缺少 videoUrl 时按分集 ID 回查",
+      "action": "resolve",
+      "params": {
+        "drama": { "dramaId": "d2" },
+        "chapter": { "id": "d2:e1", "number": 1 }
+      },
+      "assert": "if (data.url !== 'https://dr6skssi3nxbk.cloudfront.net/api/app/vid/h5/m3u8/video%2Fd2%2Fe1.m3u8?c=https%3A%2F%2Fsjljsla.lkkwip.cn&token=tok_fixture_123') throw new Error('lookup url '+data.url);"
+    },
+    {
+      "name": "resolve 无效分集报错",
+      "action": "resolve",
+      "params": { "drama": { "dramaId": "d2" }, "chapter": { "id": "d2:missing", "number": 9 } },
+      "expectError": true
+    }
+  ]
+}

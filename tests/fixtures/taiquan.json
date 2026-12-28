@@ -1,0 +1,191 @@
+{
+  "requests": [
+    {
+      "method": "POST",
+      "match": "^https://qbfbf\\.zshtys888\\.com/api/v1/app/client/home/recommend$",
+      "body": {
+        "code": 200,
+        "data": {
+          "guessYouLike": {
+            "videos": [
+              {
+                "id": "1001",
+                "title": "测试泰剧",
+                "description": "泰剧简介",
+                "coverUrl": "https://img.example/taiquan1.jpg",
+                "currentEpisodes": 2,
+                "totalEpisodes": 2,
+                "categoryName": "泰剧",
+                "categories": [
+                  "爱情",
+                  "校园"
+                ],
+                "subTitle": "更新至2集",
+                "score": 8.5
+              }
+            ],
+            "hasMore": true
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "match": "^https://qbfbf\\.zshtys888\\.com/api/v1/app/client/video/search$",
+      "body": {
+        "code": 200,
+        "data": {
+          "videos": [
+            {
+              "id": "1002",
+              "title": "搜索泰影",
+              "description": "电影简介",
+              "coverUrl": "https://img.example/taiquan2.jpg",
+              "totalEpisodes": 1,
+              "categoryName": "电影",
+              "categories": [
+                "剧情"
+              ]
+            }
+          ],
+          "pageinfo": {
+            "pageIndex": 1,
+            "pages": 2
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "match": "^https://qbfbf\\.zshtys888\\.com/api/v1/app/client/video/detail$",
+      "body": {
+        "code": 200,
+        "data": {
+          "video": {
+            "id": "1001",
+            "title": "测试泰剧",
+            "description": "泰剧简介",
+            "coverUrl": "https://img.example/taiquan1.jpg",
+            "currentEpisodes": 2,
+            "totalEpisodes": 2,
+            "categoryName": "泰剧",
+            "categories": [
+              "爱情"
+            ],
+            "subTitle": "更新至2集",
+            "player": [
+              {
+                "playerCode": "Taimi"
+              }
+            ],
+            "playerName": "Taimi"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "match": "^https://qbfbf\\.zshtys888\\.com/api/v1/app/client/resolve/episodes$",
+      "body": {
+        "code": 200,
+        "data": {
+          "episodes": [
+            {
+              "episodeNum": 1,
+              "displayName": "第1集",
+              "code": "Taimi"
+            },
+            {
+              "episodeNum": 2,
+              "episodeName": "第2集",
+              "code": "Taimi"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "match": "^https://qbfbf\\.zshtys888\\.com/api/v1/app/client/resolve/qualities$",
+      "body": {
+        "code": 200,
+        "data": {
+          "exchangeToken": "exchange_token_1",
+          "qualities": [
+            {
+              "quality": "1080p",
+              "isDefault": false
+            },
+            {
+              "quality": "720p",
+              "isDefault": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "match": "^https://qbfbf\\.zshtys888\\.com/api/v1/app/client/resolve/exchange$",
+      "body": {
+        "code": 200,
+        "data": {
+          "quality": "720p",
+          "playUrl": "https://cdn.example/taiquan/1001_1.m3u8",
+          "hls": true
+        }
+      }
+    }
+  ],
+  "tests": [
+    {
+      "action": "categories",
+      "name": "categories returns taiquan categories",
+      "assert": "if (!Array.isArray(data) || data.length !== 9) throw new Error('expect 9 categories'); if (data[0].id !== '99' || data[0].name !== '推荐') throw new Error('bad category');"
+    },
+    {
+      "action": "list",
+      "name": "list maps recommend feed",
+      "params": {
+        "category": "99",
+        "page": 1
+      },
+      "assert": "if (data.items.length !== 1 || data.page !== 1) throw new Error('bad list'); if (data.items[0].dramaId !== '1001' || data.items[0].title !== '测试泰剧' || data.items[0].episodes !== 2) throw new Error('bad drama'); if (data.items[0].cover !== 'https://img.example/taiquan1.jpg') throw new Error('bad cover'); if (data.items[0].tags.indexOf('爱情') < 0) throw new Error('bad tags'); if (data.hasMore !== true) throw new Error('bad hasMore');"
+    },
+    {
+      "action": "search",
+      "name": "search maps videos and pages",
+      "params": {
+        "query": "测试",
+        "page": 1
+      },
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== '1002' || data.items[0].title !== '搜索泰影') throw new Error('bad search'); if (data.totalPages !== 2 || data.hasMore !== true) throw new Error('bad search pagination');"
+    },
+    {
+      "action": "detail",
+      "name": "detail returns episodes",
+      "params": {
+        "id": "1001"
+      },
+      "assert": "if (data.drama.title !== '测试泰剧' || data.drama.dramaId !== '1001') throw new Error('bad detail drama'); if (data.chapters.length !== 2) throw new Error('bad chapter count'); if (data.chapters[0].id !== '1001:1:Taimi' || data.chapters[0].number !== 1 || data.chapters[0].title !== '第1集') throw new Error('bad chapter'); if (data.chapters[1].id !== '1001:2:Taimi' || data.chapters[1].number !== 2) throw new Error('bad chapter 2');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve exchanges quality token for hls url",
+      "params": {
+        "drama": {
+          "dramaId": "1001"
+        },
+        "chapter": {
+          "id": "1001:1:Taimi",
+          "number": 1
+        },
+        "quality": 720
+      },
+      "assert": "if (data.url !== 'https://cdn.example/taiquan/1001_1.m3u8') throw new Error('bad url: ' + data.url); if (data.format !== 'hls' || data.quality !== 720) throw new Error('bad media metadata'); if (data.qualities.indexOf(1080) < 0 || data.qualities.indexOf(720) < 0) throw new Error('bad qualities'); "
+    }
+  ],
+  "live": {
+    "detailId": "318187013214171137"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "yeguo",
+  "name": "野果",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "adult": true,
+  "description": "限制级短剧站源",
+  "hosts": [
+    "attract.wgssxzmb.cc",
+    "as.wgssxzmb.cc",
+    "anyway.wgssxzmb.cc",
+    "analyze.wgssxzmb.cc",
+    "*.wgssxzmb.cc",
+    "*.ukbitjmg.cc",
+    "ygdj32.com",
+    "yeguodj.com",
+    "www.yeguodj.com",
+    "*.vgbyziuz.cc",
+    "*.buxefaex.cc",
+    "*.fzchosdi.cc",
+    "*.lwblvxvy.cc",
+    "*.ygrwdsgt.cc",
+    "*.bqjduioa.cc",
+    "*.flmnwsux.cc"
+  ],
+  "capabilities": ["search", "dynamicHosts"]
+}

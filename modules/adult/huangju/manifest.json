@@ -1,0 +1,11 @@
+{
+  "id": "huangju",
+  "name": "剧果",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "minAppVersion": "1.0.0",
+  "adult": true,
+  "description": "限制级站源，剧果短剧",
+  "hosts": ["huangju.net", "www.huangju.net", "api.huangju.net"],
+  "capabilities": ["search"]
+}

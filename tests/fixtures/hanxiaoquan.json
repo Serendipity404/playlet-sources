@@ -1,0 +1,80 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://www.jennyhow.com/hxq/1.html",
+      "body": "<html><body><div class=\"module-items\"><a href=\"/hanxiaoquan/201.html\" title=\"测试韩剧一\" class=\"module-item-pic\"><img data-src=\"/upload/201.jpg\"></a><div class=\"module-item-text\">更新至4集</div><div class=\"module-item-title\">测试韩剧一</div><a href=\"/hanxiaoquan/202.html\" title=\"测试韩剧二\" class=\"module-item-pic\"><img data-src=\"//img.example.com/202.jpg\"></a><div class=\"module-item-text\">HD</div></div><div class=\"pagination\"><a href=\"/hxq/1-2.html\">2</a></div></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.jennyhow.com/search.php?searchword=%E6%B5%8B%E8%AF%95",
+      "body": "<html><body><script>document.cookie=\"idc_search_browser=ab12cd34\";</script>请稍候</body></html>"
+    },
+    {
+      "method": "GET",
+      "match": "_idc_pass=",
+      "body": "<html><body><a href=\"/hanxiaoquan/202.html\" title=\"测试韩剧搜索\" class=\"module-item-pic\"><img data-src=\"/upload/202.jpg\"></a><div class=\"module-item-text\">HD</div></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.jennyhow.com/hanxiaoquan/201.html",
+      "body": "<html><head><meta property=\"og:image\" content=\"/upload/201.jpg\"><title>测试韩剧一</title></head><body><h1 class=\"page-title\">测试韩剧一</h1><span class=\"video-info-itemtitle\">剧情</span><div class=\"video-info-item\">一段韩剧测试简介@ad@</div><span class=\"video-info-itemtitle\">上映</span><div class=\"video-info-item\">2024</div><span class=\"video-info-itemtitle\">导演</span><div class=\"video-info-item\">朴导演</div><span class=\"video-info-itemtitle\">主演</span><div class=\"video-info-item\">金演员 李演员</div><a href=\"#playlist2\"><i class=\"icon\"></i>线路二</a><a href=\"#playlist1\"><i class=\"icon\"></i>线路一</a><div id=\"playlist1\"><a title=\"第1集\" href=\"/play/201-1-1.html\">第1集</a><a title=\"第2集\" href=\"/play/201-1-2.html\">第2集</a><div class=\"playlist-close\"></div></div><div id=\"playlist2\"><a title=\"第1集\" href=\"/play/201-2-1.html\">第1集</a><div class=\"playlist-close\"></div></div></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.jennyhow.com/play/201-1-1.html",
+      "body": "<html><body><script>var now = \"https://cdn.example.com/hxq/201-1-1.m3u8\";</script></body></html>"
+    }
+  ],
+  "tests": [
+    {
+      "name": "categories 返回静态分类",
+      "action": "categories",
+      "params": {},
+      "assert": "if (!Array.isArray(data) || data.length !== 4) throw new Error('categories count'); if (data[0].id !== '1' || data[0].name !== '最新韩剧') throw new Error('category first');"
+    },
+    {
+      "name": "list 解析分类列表和分页",
+      "action": "list",
+      "params": {
+        "page": 1,
+        "category": "1"
+      },
+      "assert": "if (data.items.length !== 2) throw new Error('list count'); if (data.items[0].dramaId !== '201' || data.items[0].title !== '测试韩剧一') throw new Error('list first'); if (data.items[0].cover !== 'https://www.jennyhow.com/upload/201.jpg') throw new Error('cover'); if (data.items[0].badge !== '更新至4集') throw new Error('badge'); if (data.items[1].cover !== 'https://img.example.com/202.jpg') throw new Error('cover second'); if (data.totalPages !== 2 || data.hasMore !== true) throw new Error('page');"
+    },
+    {
+      "name": "search 通过浏览器校验后解析结果",
+      "action": "search",
+      "params": {
+        "query": "测试",
+        "page": 1
+      },
+      "assert": "if (data.items.length !== 1) throw new Error('search count'); if (data.items[0].dramaId !== '202' || data.items[0].title !== '测试韩剧搜索') throw new Error('search item'); if (data.hasMore !== false) throw new Error('hasMore');"
+    },
+    {
+      "name": "detail 解析信息和线路",
+      "action": "detail",
+      "params": {
+        "id": "201"
+      },
+      "assert": "if (data.drama.dramaId !== '201' || data.drama.title !== '测试韩剧一') throw new Error('drama'); if (data.drama.cover !== 'https://www.jennyhow.com/upload/201.jpg') throw new Error('cover'); if (data.drama.description !== '一段韩剧测试简介') throw new Error('desc'); if (!data.drama.tags || data.drama.tags.indexOf('2024年') < 0 || data.drama.tags.indexOf('导演 朴导演') < 0 || data.drama.tags.indexOf('主演 金演员 李演员') < 0) throw new Error('tags'); if (data.drama.episodes !== 2 || data.chapters.length !== 2) throw new Error('episodes'); if (data.chapters[0].id !== 'https://www.jennyhow.com/play/201-1-1.html' || data.chapters[0].number !== 1) throw new Error('chapter first'); if (data.chapters[1].id !== 'https://www.jennyhow.com/play/201-1-2.html' || data.chapters[1].number !== 2) throw new Error('chapter second');"
+    },
+    {
+      "name": "resolve 解析播放页 m3u8",
+      "action": "resolve",
+      "params": {
+        "drama": {
+          "dramaId": "201"
+        },
+        "chapter": {
+          "id": "https://www.jennyhow.com/play/201-1-1.html",
+          "pageUrl": "https://www.jennyhow.com/play/201-1-1.html"
+        }
+      },
+      "assert": "if (data.url !== 'https://cdn.example.com/hxq/201-1-1.m3u8') throw new Error('url'); if (data.format !== 'hls') throw new Error('format'); if (data.headers.Referer !== 'https://www.jennyhow.com/') throw new Error('referer');"
+    }
+  ],
+  "live": {
+    "detailId": "1"
+  }
+}

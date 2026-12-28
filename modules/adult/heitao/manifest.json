@@ -1,0 +1,10 @@
+{
+  "id": "heitao",
+  "name": "黑桃",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "adult": true,
+  "description": "限制级站源",
+  "hosts": ["heitaodj.com"],
+  "capabilities": ["search"]
+}

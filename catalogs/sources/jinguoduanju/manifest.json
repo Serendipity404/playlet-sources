@@ -1,0 +1,16 @@
+{
+  "id": "jinguoduanju",
+  "name": "禁果短剧",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "adult": true,
+  "description": "限制级短剧站源",
+  "hosts": [
+    "jinguoduanju.app",
+    "www.jinguoduanju.app",
+    "play.jinguoduanju.app",
+    "jgdj.app",
+    "www.jgdj.app"
+  ],
+  "capabilities": ["search"]
+}

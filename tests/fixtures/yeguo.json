@@ -1,0 +1,222 @@
+{
+  "requests": [
+    {
+      "url": "https://attract.wgssxzmb.cc/",
+      "body": "<!doctype html><html><head><script type=\"module\" src=\"/_nuxt/main.js\"></script></head><body></body></html>"
+    },
+    {
+      "url": "https://attract.wgssxzmb.cc/_nuxt/main.js",
+      "body": "var c={version:`v0`,mode:`CBC`,padding:`Pkcs7`,key:t(`2acf7e91e9864673`),iv:t(`1c29882d3ddfcfd6`),sign_key:t(`5589d41f92a597d016b037ac37db243d`)};var b=\"https://www.yeguodj.com/api.php\";"
+    },
+    {
+      "match": "^https://www\\.yeguodj\\.com/api\\.php/api/home/contentOptions\\?",
+      "method": "GET",
+      "body": {
+        "status": 1,
+        "data": {
+          "video_filter": {
+            "theme": {
+              "list": [
+                {
+                  "value": "1",
+                  "name": "都市"
+                },
+                {
+                  "value": "0",
+                  "name": "全部"
+                }
+              ]
+            },
+            "setting": {
+              "list": [
+                {
+                  "value": "2",
+                  "name": "古装"
+                },
+                {
+                  "value": "1",
+                  "name": "现代"
+                }
+              ]
+            },
+            "background": {
+              "list": []
+            },
+            "time": {
+              "list": []
+            },
+            "recommend": {
+              "list": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "match": "^https://www\\.yeguodj\\.com/api\\.php/api/theater/exploreList$",
+      "method": "POST",
+      "body": {
+        "status": 1,
+        "data": {
+          "list": [
+            {
+              "video_id": "100",
+              "title": "测试短剧",
+              "cover": "/img/cover.jpg",
+              "episode_count": 2,
+              "description": "剧情简介",
+              "tags": [
+                "都市",
+                "反转"
+              ],
+              "serialize_status": "1"
+            },
+            {
+              "video_id": "101",
+              "title": "另一部短剧",
+              "cover": {
+                "url": "/img/second.jpg"
+              },
+              "total_serial": 12,
+              "serialize_status": "2"
+            }
+          ],
+          "page": 1,
+          "limit": 20,
+          "total": 25,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "match": "^https://www\\.yeguodj\\.com/api\\.php/api/search/result$",
+      "method": "POST",
+      "body": {
+        "status": 1,
+        "data": {
+          "list": [
+            {
+              "video_id": "202",
+              "title": "搜索测试剧",
+              "cover": "https://img.example.com/s.jpg",
+              "episodes": 5
+            }
+          ],
+          "page": 1,
+          "limit": 20,
+          "total": 1,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "match": "^https://www\\.yeguodj\\.com/api\\.php/api/playlet/detail$",
+      "method": "POST",
+      "body": {
+        "status": 1,
+        "data": {
+          "video_id": "100",
+          "title": "测试短剧",
+          "cover": "https://img.example.com/cover.jpg",
+          "description": "剧情简介",
+          "tags": [
+            "都市"
+          ],
+          "episode_count": 2,
+          "episodes": [
+            {
+              "id": "3001",
+              "sort": 1,
+              "title": "第 1 集",
+              "is_adv": 0
+            },
+            {
+              "id": "3002",
+              "sort": 2,
+              "title": "",
+              "is_adv": 0
+            },
+            {
+              "id": "3003",
+              "sort": 3,
+              "title": "广告",
+              "is_adv": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "match": "^https://www\\.yeguodj\\.com/api\\.php/api/playlet/play$",
+      "method": "POST",
+      "body": {
+        "status": 1,
+        "data": {
+          "playlet_id": "100",
+          "id": "3002",
+          "episode_sort": 2,
+          "resolution": "720x1280",
+          "episode_duration": "95",
+          "video_url": "https://cdn.example.com/media/ep2.m3u8",
+          "video_url_h265": "https://cdn.example.com/media/ep2-1080.mp4"
+        }
+      }
+    }
+  ],
+  "tests": [
+    {
+      "action": "categories",
+      "name": "categories reads video filter options",
+      "assert": "if (!Array.isArray(data) || data.length !== 3) throw new Error('expect 3 categories'); if (data[0].id !== 'theme:1' || data[0].name !== '都市') throw new Error('bad theme'); if (data[1].id !== 'setting:2' || data[2].id !== 'setting:1') throw new Error('bad setting');"
+    },
+    {
+      "action": "list",
+      "name": "list maps rows and paging",
+      "params": {
+        "page": 1,
+        "category": "theme:1"
+      },
+      "assert": "if (data.items.length !== 2) throw new Error('bad count'); if (data.items[0].dramaId !== '100' || data.items[0].title !== '测试短剧') throw new Error('bad first'); if (data.items[0].episodes !== 2 || data.items[0].badge !== '连载中') throw new Error('bad meta'); if (data.items[0].cover !== 'https://attract.wgssxzmb.cc/img/cover.jpg') throw new Error('bad cover: ' + data.items[0].cover); if (!data.items[0].tags || data.items[0].tags[1] !== '反转') throw new Error('bad tags'); if (data.items[1].cover !== 'https://attract.wgssxzmb.cc/img/second.jpg' || data.items[1].episodes !== 12 || data.items[1].badge !== '已完结') throw new Error('bad second'); if (data.totalPages !== 2 || !data.hasMore || data.page !== 1) throw new Error('bad page');"
+    },
+    {
+      "action": "list",
+      "name": "list rejects invalid category",
+      "params": {
+        "page": 1,
+        "category": "bad"
+      },
+      "expectError": true
+    },
+    {
+      "action": "search",
+      "name": "search maps results",
+      "params": {
+        "query": "测试",
+        "page": 1
+      },
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== '202' || data.items[0].title !== '搜索测试剧') throw new Error('bad search'); if (data.items[0].episodes !== 5 || data.hasMore !== false || data.totalPages !== 1) throw new Error('bad search page');"
+    },
+    {
+      "action": "detail",
+      "name": "detail filters advanced episodes and numbers them",
+      "params": {
+        "id": "100"
+      },
+      "assert": "if (data.drama.dramaId !== '100' || data.drama.title !== '测试短剧') throw new Error('bad drama'); if (data.chapters.length !== 2) throw new Error('expected 2 chapters'); if (data.chapters[0].id !== '3001' || data.chapters[0].number !== 1) throw new Error('bad chapter 1'); if (data.chapters[1].id !== '3002' || data.chapters[1].number !== 2 || data.chapters[1].title !== '第 2 集') throw new Error('bad chapter 2'); if (data.chapters[1].pageUrl !== 'https://attract.wgssxzmb.cc/drama/video/100/ep-2/') throw new Error('bad pageUrl: ' + data.chapters[1].pageUrl);"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve builds routes from both urls",
+      "params": {
+        "drama": {
+          "dramaId": "100"
+        },
+        "chapter": {
+          "id": "3002",
+          "number": 2
+        }
+      },
+      "assert": "if (data.url !== 'https://cdn.example.com/media/ep2.m3u8' || data.format !== 'hls' || data.quality !== 720) throw new Error('bad main route'); if (!data.routes || data.routes.length !== 2) throw new Error('expect 2 routes'); if (data.routes[1].url !== 'https://cdn.example.com/media/ep2-1080.mp4' || data.routes[1].format !== 'mp4') throw new Error('bad second route'); if (data.headers.Referer !== 'https://attract.wgssxzmb.cc/drama/video/100/ep-2/') throw new Error('bad referer');"
+    }
+  ]
+}

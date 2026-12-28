@@ -1,0 +1,60 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://heitaodj.com/",
+      "body": "<html><body><nav><li><a class=\"item\" href=\"/index.php/vod/type/id/1.html\" title=\"现代都市\">现代都市</a></li><li><a class=\"item\" href=\"/index.php/vod/type/id/2.html\" title=\"古装传奇\">古装传奇</a></li></nav></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://heitaodj.com/index.php/vod/show/id/1.html",
+      "body": "<html><body><ul class=\"m-list\"><li class=\"m-item\"><a class=\"thumb\" href=\"/index.php/vod/detail/id/383.html\" title=\"压抑的主妇\"><img class=\"quic\" src=\"https://img.example.com/heitao/383.jpg\"><div class=\"icon-br\"><span class=\"label\">10集</span></div></a><div class=\"text\"><h3 class=\"title ellipsis-1\"><a href=\"/index.php/vod/detail/id/383.html\" title=\"压抑的主妇\">压抑的主妇</a></h3><p class=\"des\">家庭纠葛</p></div></li><li class=\"m-item\"><a class=\"thumb\" href=\"/index.php/vod/detail/id/384.html\" title=\"第二部黑桃\"><img src=\"/upload/384.jpg\"><span class=\"label\">3集</span></a><div class=\"text\"><h3 class=\"title\"><a href=\"/index.php/vod/detail/id/384.html\">第二部黑桃</a></h3><p class=\"des\">现代都市</p></div></li></ul><div class=\"pagination\"><a href=\"/index.php/vod/show/id/1/page/2.html\">下一页</a></div></body></html>"
+    },
+    {
+      "match": "https://heitaodj\\.com/index\\.php/vod/search/wd/%E6%B5%8B%E8%AF%95\\.html",
+      "body": "<html><body><li class=\"m-item\"><a class=\"thumb\" href=\"/index.php/vod/detail/id/500.html\" title=\"黑桃搜索剧\"><img src=\"https://img.example.com/heitao/500.jpg\"></a><div class=\"text\"><h3 class=\"title\"><a href=\"/index.php/vod/detail/id/500.html\">黑桃搜索剧</a></h3></div></li></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://heitaodj.com/index.php/vod/detail/id/383.html",
+      "body": "<html><head><meta property=\"og:title\" content=\"压抑的主妇 - 家庭纠葛 - 黑桃短剧\"><meta property=\"og:image\" content=\"https://img.example.com/heitao/383.jpg\"><meta name=\"description\" content=\"测试简介\"></head><body><div class=\"albumDetailMain-left\"><div class=\"thumb\"><img class=\"quic\" src=\"https://img.example.com/heitao/383.jpg\" alt=\"压抑的主妇海报\"></div></div><div class=\"albumDetailMain-right\"><h1 class=\"title\">压抑的主妇</h1><div class=\"intro\"><p><label>分类：</label><a href=\"/index.php/vod/type/id/13.html\">家庭纠葛</a></p></div><div class=\"detail-tags\"><a class=\"tag-chip\" href=\"/search/tag/a.html\">现代</a><a class=\"tag-chip\" href=\"/search/tag/b.html\">大女主</a></div><p class=\"intro-desc item-desc-info\"><label>简介：</label>测试简介内容</p></div><ul class=\"juji-list\"><li><a href=\"/index.php/vod/play/id/383/sid/1/nid/1.html\">第1集</a></li><li><a href=\"/index.php/vod/play/id/383/sid/1/nid/2.html\">第2集</a></li></ul><ul><li><a href=\"/index.php/vod/play/id/383/sid/2/nid/1.html\">备用1</a></li></ul></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://heitaodj.com/index.php/vod/player/id/383/nid/1/sid/1.html",
+      "body": "<html><body><script type=\"text/javascript\">var player_aaaa={\"flag\":\"play\",\"encrypt\":0,\"link\":\"\\/index.php\\/vod\\/play\\/id\\/383\\/sid\\/1\\/nid\\/1.html\",\"url\":\"https:\\/\\/play.example.com\\/vod\\/ep1\\/index.m3u8\",\"from\":\"zym3u8\",\"id\":\"383\",\"sid\":1,\"nid\":1}</script></body></html>"
+    }
+  ],
+  "tests": [
+    {
+      "name": "categories 解析导航分类",
+      "action": "categories",
+      "params": {},
+      "assert": "if (!Array.isArray(data) || data.length !== 2) throw new Error('categories count'); if (data[0].id !== '1' || data[0].name !== '现代都市') throw new Error('category');"
+    },
+    {
+      "name": "list 解析列表",
+      "action": "list",
+      "params": { "category": "1", "page": 1 },
+      "assert": "if (data.items.length !== 2) throw new Error('list count'); if (data.items[0].dramaId !== '383' || data.items[0].title !== '压抑的主妇') throw new Error('item'); if (data.items[0].episodes !== 10) throw new Error('episodes'); if (data.items[0].cover !== 'https://img.example.com/heitao/383.jpg') throw new Error('cover'); if (data.totalPages !== 2 || !data.hasMore) throw new Error('page');"
+    },
+    {
+      "name": "search 关键字搜索",
+      "action": "search",
+      "params": { "query": "测试", "page": 1 },
+      "assert": "if (data.items.length !== 1 || data.items[0].title !== '黑桃搜索剧') throw new Error('search');"
+    },
+    {
+      "name": "detail 解析详情与线路",
+      "action": "detail",
+      "params": { "id": "383" },
+      "assert": "if (data.drama.title !== '压抑的主妇') throw new Error('title'); if (data.drama.description !== '测试简介内容') throw new Error('desc'); if (data.drama.tags.length !== 2) throw new Error('tags'); if (data.drama.categoryName !== '家庭纠葛') throw new Error('category'); if (data.chapters.length !== 2) throw new Error('chapters'); if (data.chapters[1].id !== '1:2') throw new Error('chapter');"
+    },
+    {
+      "name": "resolve 解析播放器地址",
+      "action": "resolve",
+      "params": { "drama": { "dramaId": "383" }, "chapter": { "id": "1:1" } },
+      "assert": "if (data.url !== 'https://play.example.com/vod/ep1/index.m3u8') throw new Error('url'); if (data.format !== 'hls') throw new Error('format');"
+    }
+  ]
+}

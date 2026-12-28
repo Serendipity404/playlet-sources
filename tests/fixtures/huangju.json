@@ -1,0 +1,81 @@
+{
+  "requests": [
+    {
+      "method": "POST",
+      "url": "https://api.huangju.net/auth/guest",
+      "body": {"token": "guest-token-abc123", "user": {"id": "u1", "isGuest": true}}
+    },
+    {
+      "match": "^https://api\\.huangju\\.net/categories$",
+      "body": [{"id": 40, "slug": "adult", "name": "成人"}, {"id": 41, "slug": "hot", "name": "热门"}, {"id": 42, "slug": "urban", "name": "都市"}, {"id": 43, "slug": "adult", "name": "重复"}]
+    },
+    {
+      "match": "^https://api\\.huangju\\.net/dramas\\?page=1&sort=hot$",
+      "body": {"total": 41, "page": 1, "pageSize": 20, "items": [{"id": 1640, "slug": "test-drama", "title": "测试剧", "coverUrl": "/posters/1.jpg", "status": "ongoing", "totalEpisodes": 2, "description": "简介", "category": {"name": "成人"}, "region": "国产"}]}
+    },
+    {
+      "match": "^https://api\\.huangju\\.net/dramas\\?category=adult&page=1$",
+      "body": {"total": 1, "page": 1, "pageSize": 20, "items": [{"id": 1641, "slug": "adult-drama", "title": "成人剧", "status": "completed", "totalEpisodes": 5}]}
+    },
+    {
+      "match": "^https://api\\.huangju\\.net/dramas\\?page=1&q=%E6%B5%8B%E8%AF%95$",
+      "body": {"total": 1, "page": 1, "pageSize": 20, "items": [{"id": 1640, "slug": "test-drama", "title": "测试剧", "totalEpisodes": 2}]}
+    },
+    {
+      "match": "^https://api\\.huangju\\.net/dramas/test-drama-1640$",
+      "body": {"id": 1640, "slug": "test-drama", "title": "测试剧", "description": "简介", "coverUrl": "https://video.huangju.net/posters/yanyu/drama-1259.jpg", "status": "ongoing", "totalEpisodes": 2, "episodes": [{"id": 11857, "epNo": 1, "playable": true}, {"id": 11858, "epNo": 2, "playable": true}, {"id": 11859, "epNo": 3, "playable": false}]}
+    },
+    {
+      "match": "^https://api\\.huangju\\.net/play/11857$",
+      "headers": {"set-cookie": ["CloudFront-Policy=policyvalue; Domain=.huangju.net; Path=/; Max-Age=21600", "CloudFront-Signature=sigvalue; Domain=.huangju.net; Path=/; Max-Age=21600", "CloudFront-Key-Pair-Id=keyvalue; Domain=.huangju.net; Path=/; Max-Age=21600"]},
+      "body": {"episodeId": 11857, "dramaId": 1640, "epNo": 1, "url": "https://video.huangju.net/hls/10362/master.m3u8", "expiresAt": 4102444800}
+    },
+    {
+      "match": "^https://api\\.huangju\\.net/play/11858$",
+      "body": {"episodeId": 11858, "dramaId": 1640, "epNo": 2, "url": "https://video.huangju.net/hls/10362/ep2.m3u8", "expiresAt": 4102444800}
+    }
+  ],
+  "tests": [
+    {
+      "action": "categories",
+      "name": "categories appends newest and filters",
+      "assert": "if (!Array.isArray(data) || data.length !== 3) throw new Error('expect 3 categories'); if (data[0].id !== '@new' || data[0].name !== '最新') throw new Error('bad newest'); if (data[1].id !== 'adult' || data[2].id !== 'urban') throw new Error('bad rows');"
+    },
+    {
+      "action": "list",
+      "name": "list hot parses pagination",
+      "params": {"page": 1, "category": ""},
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== 'test-drama-1640') throw new Error('bad item'); if (!data.hasMore || data.totalPages !== 3) throw new Error('bad paging'); if (data.items[0].cover !== 'https://huangju.net/posters/1.jpg') throw new Error('bad cover'); if (!data.items[0].tags || data.items[0].tags[0] !== '成人') throw new Error('bad tags');"
+    },
+    {
+      "action": "list",
+      "name": "list category",
+      "params": {"page": 1, "category": "adult"},
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== 'adult-drama-1641') throw new Error('bad category list'); if (data.items[0].badge !== '全5集') throw new Error('bad badge');"
+    },
+    {
+      "action": "search",
+      "name": "search query encoding",
+      "params": {"query": "测试", "page": 1},
+      "assert": "if (data.items.length !== 1 || data.items[0].title !== '测试剧') throw new Error('bad search');"
+    },
+    {
+      "action": "detail",
+      "name": "detail skips unplayable and numbers",
+      "params": {"id": "test-drama-1640"},
+      "assert": "if (data.drama.dramaId !== 'test-drama-1640' || data.drama.episodes !== 2) throw new Error('bad drama'); if (data.chapters.length !== 2) throw new Error('bad chapters'); if (data.chapters[1].id !== '11858' || data.chapters[1].number !== 2 || data.chapters[1].title !== '第 2 集') throw new Error('bad chapter');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve returns signed cookies",
+      "params": {"drama": {"dramaId": "test-drama-1640"}, "chapter": {"id": "11857", "number": 1}},
+      "assert": "if (data.url !== 'https://video.huangju.net/hls/10362/master.m3u8') throw new Error('bad url'); if (data.format !== 'hls') throw new Error('bad format'); var c = data.headers.Cookie || ''; if (c.indexOf('CloudFront-Policy=policyvalue') < 0 || c.indexOf('CloudFront-Signature=sigvalue') < 0 || c.indexOf('CloudFront-Key-Pair-Id=keyvalue') < 0) throw new Error('bad cookie'); if (data.headers.Referer !== 'https://huangju.net/') throw new Error('bad referer');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve missing cookies reports error",
+      "params": {"drama": {"dramaId": "test-drama-1640"}, "chapter": {"id": "11858", "number": 2}},
+      "expectError": true
+    }
+  ]
+}

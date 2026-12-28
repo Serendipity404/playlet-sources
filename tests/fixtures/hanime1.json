@@ -1,0 +1,55 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://hanime1.me/",
+      "body": "<html><body><div class=\"home-genre-tabs\"><a href=\"/search?genre=%E5%8B%95%E4%BD%9C\">動作</a><a href=\"/search?genre=%E9%87%8C%E7%95%AA\">里番</a></div></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://hanime1.me/search?genre=%E5%8B%95%E4%BD%9C&page=1",
+      "body": "<html><body><a class=\"video-link\" href=\"/watch?v=12345\" title=\"测试动画一\"><div class=\"home-rows-videos-div\"><img class=\"main-thumb\" src=\"https://img.example.com/hm/12345.jpg\"><div class=\"home-rows-videos-title\">测试动画一</div><span class=\"video-duration\">12:30</span></div></a><a class=\"video-link\" href=\"/watch?v=12346\"><div class=\"home-rows-videos-div\"><img data-src=\"/img/12346.jpg\"><div class=\"home-rows-videos-title\">测试动画二</div></div></a><div class=\"pagination\"><a class=\"page-link\" href=\"/search?genre=%E5%8B%95%E4%BD%9C&page=2\">2</a></div></body></html>"
+    },
+    {
+      "match": "https://hanime1\\.me/search\\?query=%E6%B5%8B%E8%AF%95&page=1",
+      "body": "<html><body><a href=\"/watch?v=23456\"><div class=\"home-rows-videos-div\"><img src=\"https://img.example.com/hm/23456.jpg\"><div class=\"home-rows-videos-title\">搜索动画</div></div></a></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://hanime1.me/watch?v=12345",
+      "body": "<html><head><meta property=\"og:title\" content=\"测试动画一 - Hanime1.me\"><meta property=\"og:image\" content=\"https://img.example.com/hm/12345.jpg\"><meta name=\"description\" content=\"测试动画简介\"></head><body><h1 id=\"shareBtn-title\">测试动画一</h1><video id=\"player\" poster=\"https://img.example.com/hm/12345.jpg\"><source src=\"https://vdownload.hembed.com/abc/720.mp4\" size=\"720\" type=\"video/mp4\"><source src=\"https://vdownload.hembed.com/abc/1080.mp4\" size=\"1080\" type=\"video/mp4\"></video></body></html>"
+    }
+  ],
+  "tests": [
+    {
+      "name": "categories 解析类型",
+      "action": "categories",
+      "params": {},
+      "assert": "if (!Array.isArray(data) || data.length !== 2) throw new Error('categories count'); if (data[0].id !== 'genre:動作' || data[0].name !== '動作') throw new Error('genre');"
+    },
+    {
+      "name": "list 解析列表",
+      "action": "list",
+      "params": { "category": "genre:動作", "page": 1 },
+      "assert": "if (data.items.length !== 2) throw new Error('list count'); if (data.items[0].dramaId !== '12345' || data.items[0].title !== '测试动画一') throw new Error('item'); if (data.items[1].cover !== 'https://hanime1.me/img/12346.jpg') throw new Error('cover'); if (data.totalPages !== 2 || !data.hasMore) throw new Error('page');"
+    },
+    {
+      "name": "search 关键字搜索",
+      "action": "search",
+      "params": { "query": "测试", "page": 1 },
+      "assert": "if (data.items.length !== 1 || data.items[0].title !== '搜索动画') throw new Error('search');"
+    },
+    {
+      "name": "detail 解析详情",
+      "action": "detail",
+      "params": { "id": "12345" },
+      "assert": "if (data.drama.title !== '测试动画一') throw new Error('title'); if (data.drama.cover !== 'https://img.example.com/hm/12345.jpg') throw new Error('cover'); if (data.chapters.length !== 1 || data.chapters[0].id !== 'main') throw new Error('chapters');"
+    },
+    {
+      "name": "resolve 选择最高清晰度",
+      "action": "resolve",
+      "params": { "drama": { "dramaId": "12345" }, "chapter": { "id": "main" } },
+      "assert": "if (data.url !== 'https://vdownload.hembed.com/abc/1080.mp4') throw new Error('url'); if (data.quality !== 1080) throw new Error('quality'); if (data.routes.length !== 2) throw new Error('routes'); if (data.qualities.join(',') !== '1080,720') throw new Error('qualities');"
+    }
+  ]
+}

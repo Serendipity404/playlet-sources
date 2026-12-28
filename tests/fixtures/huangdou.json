@@ -1,0 +1,91 @@
+{
+  "requests": [
+    {
+      "method": "POST",
+      "url": "https://ferncider.cc/api/drama/list",
+      "body": {
+        "status": "y",
+        "data": {
+          "list": [
+            {
+              "id": "hd-1",
+              "name": "黄豆测试一",
+              "img_y": "https://img.example.com/hd/1.jpg",
+              "episode_count": "2",
+              "description": "黄豆测试简介",
+              "tags": "剧情,悬疑",
+              "update_label": "全2集"
+            },
+            {
+              "id": "hd-2",
+              "name": "另一部短剧",
+              "img_y": "/img/hd2.jpg",
+              "episode_count": "5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "https://ferncider.cc/api/drama/detail",
+      "body": {
+        "status": "y",
+        "data": {
+          "id": "hd-1",
+          "name": "黄豆测试一",
+          "description": "黄豆测试简介",
+          "episode_count": "2",
+          "tags": ["剧情", "悬疑"],
+          "episodes": [
+            { "seq": 1, "name": "第1集", "type": "free" },
+            { "seq": 2, "name": "第2集", "type": "vip" }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "https://ferncider.cc/api/drama/play",
+      "body": {
+        "status": "y",
+        "data": {
+          "m3u8": "/media/hd/ep1.m3u8",
+          "hls_key": ""
+        }
+      }
+    }
+  ],
+  "tests": [
+    {
+      "name": "categories 返回基础分类",
+      "action": "categories",
+      "params": {},
+      "assert": "if (!Array.isArray(data) || data.length !== 1 || data[0].id !== 'all') throw new Error('categories');"
+    },
+    {
+      "name": "list 解析短剧列表",
+      "action": "list",
+      "params": { "page": 1, "category": "all" },
+      "assert": "if (data.items.length !== 2) throw new Error('list count'); if (data.items[0].dramaId !== 'hd-1' || data.items[0].title !== '黄豆测试一') throw new Error('item'); if (data.items[1].cover !== 'https://ferncider.cc/img/hd2.jpg') throw new Error('cover');"
+    },
+    {
+      "name": "search 关键字过滤",
+      "action": "search",
+      "params": { "query": "测试", "page": 1 },
+      "assert": "if (data.items.length !== 1 || data.items[0].dramaId !== 'hd-1') throw new Error('search');"
+    },
+    {
+      "name": "detail 解析详情与分集",
+      "action": "detail",
+      "params": { "id": "hd-1" },
+      "assert": "if (data.drama.title !== '黄豆测试一') throw new Error('title'); if (data.drama.tags.length !== 2) throw new Error('tags'); if (data.chapters.length !== 2 || data.chapters[1].id !== '2') throw new Error('chapters');"
+    },
+    {
+      "name": "resolve 解析播放地址",
+      "action": "resolve",
+      "params": { "drama": { "dramaId": "hd-1" }, "chapter": { "id": "1" } },
+      "assert": "if (data.url !== 'https://ferncider.cc/media/hd/ep1.m3u8') throw new Error('url'); if (data.format !== 'hls') throw new Error('format');"
+    }
+  ]
+}

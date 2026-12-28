@@ -1,0 +1,11 @@
+{
+  "id": "huangguoai",
+  "name": "黄果 AI",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "minAppVersion": "1.0.0",
+  "adult": true,
+  "description": "限制级站源，黄果 AI 短剧",
+  "hosts": ["huangguoai.com", "*.lbvrhyir.cc", "*.xxbgwypx.cc", "*.ediayikma.cc", "*.agdkczeyx.cc"],
+  "capabilities": ["search"]
+}

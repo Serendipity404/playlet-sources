@@ -1,0 +1,10 @@
+{
+  "id": "ikanbot",
+  "name": "爱看机器人",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "adult": false,
+  "description": "爱看机器人影视聚合搜索，多线路多清晰度播放",
+  "hosts": ["www.ikanbot.com", "ikanbot.com", "www1.ikanbot.com"],
+  "capabilities": ["search"]
+}

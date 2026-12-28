@@ -1,0 +1,10 @@
+{
+  "id": "dsd",
+  "name": "帝果",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "adult": true,
+  "description": "限制级站源",
+  "hosts": ["www.dsd.com.se", "dsd.com.se"],
+  "capabilities": ["search"]
+}

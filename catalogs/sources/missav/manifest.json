@@ -1,0 +1,22 @@
+{
+  "id": "missav",
+  "name": "MissAV",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "adult": true,
+  "description": "限制级视频站源",
+  "hosts": [
+    "missav.ai",
+    "www.missav.ai",
+    "missav.ws",
+    "www.missav.ws",
+    "missav.live",
+    "www.missav.live",
+    "missav.fans",
+    "www.missav.fans",
+    "missav.media",
+    "www.missav.media",
+    "surrit.com"
+  ],
+  "capabilities": ["search"]
+}

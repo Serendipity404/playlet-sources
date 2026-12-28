@@ -1,0 +1,12 @@
+{
+  "id": "sorani",
+  "name": "青空",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "minAppVersion": "1.0.0",
+  "adult": false,
+  "continuousFeed": false,
+  "description": "青空番剧站源，支持分类、搜索、详情选集、登录与滑块验证码播放。",
+  "hosts": ["api.sorani.cc", "www.sorani.net", "sorani.net"],
+  "capabilities": ["search", "account"]
+}
