@@ -15,7 +15,8 @@ CATALOGS = ROOT / "catalogs"
 CHANNELS = {
     "public": ("guipian", "hanxiaoquan", "hongguo", "ikanbot", "sorani", "taiquan"),
     "adult": ("beabox", "chaoliu", "dsd", "hanime1", "heitao", "huangdou", "huangguo-old",
-              "huangguo-video", "huangguoai", "huangju", "jinguoduanju", "missav", "yeguo"),
+              "huangguo-video", "huangguoai", "huangju", "jable", "jinguoduanju", "missav",
+              "supjav", "yeguo"),
 }
 
 

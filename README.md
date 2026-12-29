@@ -4,14 +4,14 @@ Playlet 通过两个独立的签名目录分发站源。每个站源包含 `mani
 
 ![Playlet 站源签名与热更新流程：模块仓库经构建和 Ed25519 签名后发布目录，客户端验签、核对摘要并原子替换，个人版解锁后安装限制级，家庭版只接受公开目录](docs/assets/catalog-flow.svg)
 
-当前发布：目录 `updatedAt` 为 `2026-12-29T00:39:00Z`，公开目录 6 个站源，限制级目录 13 个站源。公开站源版本：`guipian 1.0.0`、`hanxiaoquan 1.0.2`、`hongguo 1.1.0`、`ikanbot 1.0.0`、`sorani 1.0.1`、`taiquan 1.0.1`。
+当前目录 `updatedAt` 为 `2026-12-29T14:24:58Z`，收录 6 个公开站源和 15 个限制级站源。公开站源版本为 `guipian 1.0.0`、`hanxiaoquan 1.0.2`、`hongguo 1.3.0`、`ikanbot 1.0.0`、`sorani 1.0.1`、`taiquan 1.0.1`。
 
 签名目录随仓库 `main` 分支热更新，历史版本与对应目录快照见 [Releases](https://github.com/Serendipity404/playlet-sources/releases)。
 
 | 频道 | 目录入口 | 范围 |
 | --- | --- | --- |
 | 公开 | [catalogs/public.json](catalogs/public.json) | 默认提供 6 个站源，分别为 guipian、hanxiaoquan、hongguo、ikanbot、sorani、taiquan |
-| 限制级 | [catalogs/adult.json](catalogs/adult.json) | 13 个站源，均标记 `adult: true`。默认不内置，仅限个人构建在本地解锁后安装 |
+| 限制级 | [catalogs/adult.json](catalogs/adult.json) | 15 个站源，均标记 `adult: true`。默认不内置，仅限个人构建在本地解锁后安装 |
 
 ## 本地验证
 
@@ -22,7 +22,7 @@ python3 scripts/verify_catalog.py
 python3 tests/run_fixtures.py
 ```
 
-第一条命令使用固定的 Ed25519 公钥检查两个目录，按 `modules/` 与 [发布元数据](spec/release.json) 重算签名内容，核对所有文件副本和 `catalogs/SHA256SUMS`。第二条命令用 [测试工具](tests/harness.mjs) 运行全部 19 份离线样例，不访问站点。发布前同样执行这两项检查。离线样例通过不能证明站点当前可用。公开站源近期实测与 1.0.4 交付验收见 [tests/availability.md](tests/availability.md)。
+第一条命令使用固定的 Ed25519 公钥检查两个目录，按 `modules/` 与 [发布元数据](spec/release.json) 重算签名内容，核对所有文件副本和 `catalogs/SHA256SUMS`。第二条命令用 [测试工具](tests/harness.mjs) 运行全部 21 份离线样例，不访问站点。发布前同样执行这两项检查。离线样例通过不能证明站点当前可用。公开站源与新增站源近期实测、1.0.6 交付验收见 [tests/availability.md](tests/availability.md)。
 
 ## 修改站源与记录变更
 

@@ -10,6 +10,13 @@ var HG_GENRES = [
   { id: "ai_series", name: "AI剧", slug: "ai-drama" }
 ];
 
+var HG_BOARDS = [
+  { id: "hot-drama", name: "红果热播榜" },
+  { id: "new-drama", name: "红果新剧榜" },
+  { id: "hot-real-drama", name: "真人剧热播榜" },
+  { id: "hot-comic-drama", name: "漫剧热播榜" }
+];
+
 function hgTrim(value) {
   return trimText(String(value == null ? "" : value));
 }
@@ -329,13 +336,97 @@ function hgCategories() {
   return items;
 }
 
-function hgList(params) {
-  params = params || {};
-  var page = toInt(params.page, 1);
-  if (page < 1 || page > 100000) throw SourceError("not_found", "页码无效");
-  var category = params.category == null ? "" : hgTrim(String(params.category));
-  var genre = category ? hgGenre(category) : HG_GENRES[0];
-  if (!genre) throw SourceError("not_found", "分类不存在");
+var HG_STATE_VERSION = 1;
+var HG_STATE_PREFIX = "hg.b1.";
+
+function hgReadState(key) {
+  var raw = null;
+  try { raw = cache.get(key); } catch (err) { return null; }
+  if (raw == null) return null;
+  var value = null;
+  try { value = JSON.parse(String(raw)); } catch (err2) { return null; }
+  if (!value || typeof value !== "object" || toInt(value.v, 0) !== HG_STATE_VERSION) return null;
+  return value;
+}
+
+function hgWriteState(key, value) {
+  try { cache.set(key, JSON.stringify(value)); } catch (err) {}
+}
+
+function hgSeedHash(text) {
+  var h = 2166136261 >>> 0;
+  var str = String(text || "");
+  for (var i = 0; i < str.length; i++) {
+    h = (h ^ str.charCodeAt(i)) >>> 0;
+    h = ((h << 5) - h + 0x9e3779b9) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function hgRandomSeed() {
+  try {
+    var hex = crypto.randomHex(8);
+    if (hex && /^[0-9a-f]+$/i.test(String(hex))) return String(hex);
+  } catch (err) {}
+  return String(Date.now());
+}
+
+function hgShuffleArray(items, seed) {
+  var list = items.slice();
+  var state = hgSeedHash(seed);
+  for (var i = list.length - 1; i > 0; i--) {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    var j = state % (i + 1);
+    var tmp = list[i];
+    list[i] = list[j];
+    list[j] = tmp;
+  }
+  return list;
+}
+
+function hgShufflePages(total, seed) {
+  var pages = [];
+  for (var i = 1; i <= total; i++) pages.push(i);
+  return hgShuffleArray(pages, seed);
+}
+
+function hgOrderWithFirst(total, first) {
+  total = toInt(total, 1);
+  if (total < 1) total = 1;
+  first = toInt(first, 1);
+  if (first < 1 || first > total) first = 1;
+  var rest = [];
+  for (var i = 1; i <= total; i++) {
+    if (i !== first) rest.push(i);
+  }
+  rest = hgShuffleArray(rest, hgRandomSeed());
+  return [first].concat(rest);
+}
+
+function hgNewOrder(total, lastFirst) {
+  total = toInt(total, 1);
+  if (total < 1) total = 1;
+  var order = hgShufflePages(total, hgRandomSeed());
+  if (total > 1 && toInt(order[0], 0) === toInt(lastFirst, 0)) {
+    var tmp = order[0];
+    order[0] = order[1];
+    order[1] = tmp;
+  }
+  return order;
+}
+
+function hgValidOrder(order, total) {
+  if (!Array.isArray(order) || !order.length || order.length !== total) return false;
+  var seen = {};
+  for (var i = 0; i < order.length; i++) {
+    var page = toInt(order[i], 0);
+    if (page < 1 || page > total || seen[page]) return false;
+    seen[page] = true;
+  }
+  return true;
+}
+
+function hgFetchCategoryPage(genre, page) {
   var url = HG_BASE + "/category/" + genre.slug + (page > 1 ? "?page=" + page : "");
   var html = hgGetText(url, {
     "Referer": HG_BASE + "/",
@@ -364,8 +455,328 @@ function hgList(params) {
     items: items,
     page: page,
     totalPages: totalPages,
-    hasMore: totalPages > 0 && page < totalPages
+    total: toInt(pagination.total, 0),
+    pageSize: toInt(pagination.pageSize, 0) || HG_PAGE_SIZE
   };
+}
+
+function hgListCategory(genre, page) {
+  var key = HG_STATE_PREFIX + "cat." + genre.id;
+  var state = hgReadState(key);
+  if (page === 1) {
+    var total = state ? toInt(state.totalPages, 0) : 0;
+    var lastFirst = state ? toInt(state.lastFirst, 0) : 0;
+    var order = null;
+    var firstPage = 1;
+    var result = null;
+    if (total < 1) {
+      result = hgFetchCategoryPage(genre, 1);
+      total = result.totalPages > 0 ? result.totalPages : 1;
+      order = hgOrderWithFirst(total, 1);
+    } else {
+      order = hgNewOrder(total, lastFirst);
+      firstPage = order[0];
+      result = hgFetchCategoryPage(genre, firstPage);
+      if (result.totalPages > 0 && result.totalPages !== total) {
+        total = result.totalPages;
+        if (firstPage > total) {
+          firstPage = total;
+          result = hgFetchCategoryPage(genre, firstPage);
+        }
+        order = hgOrderWithFirst(total, firstPage);
+      }
+    }
+    hgWriteState(key, {
+      v: HG_STATE_VERSION,
+      order: order,
+      pos: 1,
+      totalPages: total,
+      total: result.total || 0,
+      pageSize: result.pageSize || HG_PAGE_SIZE,
+      lastFirst: firstPage,
+      updatedAt: Date.now()
+    });
+    return { items: result.items, page: 1, totalPages: total, hasMore: total > 1 };
+  }
+  if (!state || !hgValidOrder(state.order, toInt(state.totalPages, 0))) {
+    var rebuild = hgFetchCategoryPage(genre, 1);
+    var rebuildTotal = rebuild.totalPages > 0 ? rebuild.totalPages : 1;
+    state = {
+      v: HG_STATE_VERSION,
+      order: hgOrderWithFirst(rebuildTotal, 1),
+      pos: 1,
+      totalPages: rebuildTotal,
+      total: rebuild.total || 0,
+      pageSize: rebuild.pageSize || HG_PAGE_SIZE,
+      lastFirst: 1,
+      updatedAt: Date.now()
+    };
+  }
+  var index = page - 1;
+  if (index < 0 || index >= state.order.length) {
+    return { items: [], page: page, totalPages: state.totalPages, hasMore: false };
+  }
+  var upstreamPage = state.order[index];
+  var pageResult = hgFetchCategoryPage(genre, upstreamPage);
+  if (index + 1 > toInt(state.pos, 0)) state.pos = index + 1;
+  if (pageResult.totalPages > 0) state.totalPages = pageResult.totalPages;
+  if (pageResult.total > 0) state.total = pageResult.total;
+  if (pageResult.pageSize > 0) state.pageSize = pageResult.pageSize;
+  state.v = HG_STATE_VERSION;
+  hgWriteState(key, state);
+  return {
+    items: pageResult.items,
+    page: page,
+    totalPages: state.totalPages,
+    hasMore: index + 1 < state.order.length
+  };
+}
+
+function hgReadAllState() {
+  var state = hgReadState(HG_STATE_PREFIX + "all");
+  if (!state || !state.genres || typeof state.genres !== "object" || !state.seen || typeof state.seen !== "object") return null;
+  if (!state.meta || typeof state.meta !== "object") state.meta = {};
+  return state;
+}
+
+function hgAllInitGenre(state, genre) {
+  var meta = state.meta && state.meta[genre.id] ? state.meta[genre.id] : null;
+  var total = meta ? toInt(meta.totalPages, 0) : 0;
+  var lastFirst = meta ? toInt(meta.lastFirst, 0) : 0;
+  var order = null;
+  var firstPage = 1;
+  var result = null;
+  if (total < 1) {
+    result = hgFetchCategoryPage(genre, 1);
+    total = result.totalPages > 0 ? result.totalPages : 1;
+    order = hgOrderWithFirst(total, 1);
+  } else {
+    order = hgNewOrder(total, lastFirst);
+    firstPage = order[0];
+    result = hgFetchCategoryPage(genre, firstPage);
+    if (result.totalPages > 0 && result.totalPages !== total) {
+      total = result.totalPages;
+      if (firstPage > total) {
+        firstPage = total;
+        result = hgFetchCategoryPage(genre, firstPage);
+      }
+      order = hgOrderWithFirst(total, firstPage);
+    }
+  }
+  state.meta[genre.id] = {
+    totalPages: total,
+    total: result.total || 0,
+    pageSize: result.pageSize || HG_PAGE_SIZE,
+    lastFirst: firstPage,
+    updatedAt: Date.now()
+  };
+  state.genres[genre.id] = {
+    order: order,
+    pos: 1,
+    buffer: result.items.slice()
+  };
+}
+
+function hgAllNewBatch(previous) {
+  var state = {
+    v: HG_STATE_VERSION,
+    batchId: hgRandomSeed(),
+    meta: previous && previous.meta && typeof previous.meta === "object" ? previous.meta : {},
+    genres: {},
+    seen: {}
+  };
+  var failures = 0;
+  var lastError = null;
+  for (var i = 0; i < HG_GENRES.length; i++) {
+    try {
+      hgAllInitGenre(state, HG_GENRES[i]);
+    } catch (err) {
+      failures++;
+      lastError = err;
+    }
+  }
+  if (failures === HG_GENRES.length) {
+    throw lastError || SourceError("upstream_changed", "红果分类数据暂时不可用，请稍后重试");
+  }
+  return state;
+}
+
+function hgAllFetchInto(state, genre, genreState) {
+  if (!genreState || !Array.isArray(genreState.order)) return;
+  var pos = toInt(genreState.pos, 0);
+  if (pos >= genreState.order.length) return;
+  var result = hgFetchCategoryPage(genre, genreState.order[pos]);
+  genreState.pos = pos + 1;
+  if (!Array.isArray(genreState.buffer)) genreState.buffer = [];
+  var pending = {};
+  for (var gi = 0; gi < HG_GENRES.length; gi++) {
+    var other = state.genres[HG_GENRES[gi].id];
+    if (!other || !Array.isArray(other.buffer)) continue;
+    for (var b = 0; b < other.buffer.length; b++) {
+      var buffered = other.buffer[b];
+      if (buffered && buffered.dramaId) pending[buffered.dramaId] = true;
+    }
+  }
+  for (var i = 0; i < result.items.length; i++) {
+    var item = result.items[i];
+    if (!item || !item.dramaId) continue;
+    if (state.seen[item.dramaId] || pending[item.dramaId]) continue;
+    pending[item.dramaId] = true;
+    genreState.buffer.push(item);
+  }
+  var meta = state.meta && state.meta[genre.id] ? state.meta[genre.id] : null;
+  if (meta && result.totalPages > 0) {
+    meta.totalPages = result.totalPages;
+    if (result.total > 0) meta.total = result.total;
+    if (result.pageSize > 0) meta.pageSize = result.pageSize;
+  }
+}
+
+function hgAllTake(state, count) {
+  var output = [];
+  var guard = 0;
+  while (output.length < count && guard < 300) {
+    guard++;
+    var progressed = false;
+    for (var gi = 0; gi < HG_GENRES.length && output.length < count; gi++) {
+      var genre = HG_GENRES[gi];
+      var genreState = state.genres[genre.id];
+      if (!genreState) continue;
+      if (!Array.isArray(genreState.buffer)) genreState.buffer = [];
+      var target = Math.min(8, count - output.length);
+      var got = 0;
+      var inner = 0;
+      while (got < target && inner < 64) {
+        inner++;
+        var item = null;
+        while (genreState.buffer.length && !item) {
+          var candidate = genreState.buffer.shift();
+          if (candidate && candidate.dramaId && !state.seen[candidate.dramaId]) item = candidate;
+        }
+        if (!item) {
+          if (Array.isArray(genreState.order) && toInt(genreState.pos, 0) < genreState.order.length) {
+            var before = genreState.buffer.length;
+            hgAllFetchInto(state, genre, genreState);
+            if (genreState.buffer.length === 0 && before === 0) continue;
+            continue;
+          }
+          break;
+        }
+        state.seen[item.dramaId] = true;
+        output.push(item);
+        got++;
+      }
+      if (got > 0) progressed = true;
+    }
+    if (!progressed) break;
+  }
+  return output;
+}
+
+function hgAllHasMore(state) {
+  for (var i = 0; i < HG_GENRES.length; i++) {
+    var genreState = state.genres[HG_GENRES[i].id];
+    if (!genreState) continue;
+    if (Array.isArray(genreState.buffer)) {
+      for (var b = 0; b < genreState.buffer.length; b++) {
+        var item = genreState.buffer[b];
+        if (item && item.dramaId && !state.seen[item.dramaId]) return true;
+      }
+    }
+    if (Array.isArray(genreState.order) && toInt(genreState.pos, 0) < genreState.order.length) return true;
+  }
+  return false;
+}
+
+function hgAllTotalPages(state) {
+  var total = 0;
+  for (var i = 0; i < HG_GENRES.length; i++) {
+    var meta = state.meta && state.meta[HG_GENRES[i].id];
+    if (!meta) continue;
+    var count = toInt(meta.total, 0);
+    if (count <= 0) count = toInt(meta.totalPages, 0) * (toInt(meta.pageSize, 0) || HG_PAGE_SIZE);
+    total += count;
+  }
+  return Math.max(1, Math.ceil(total / HG_PAGE_SIZE));
+}
+
+function hgListAll(page) {
+  var key = HG_STATE_PREFIX + "all";
+  var state = hgReadAllState();
+  if (page === 1) {
+    var fresh = hgAllNewBatch(state);
+    var freshItems = hgAllTake(fresh, HG_PAGE_SIZE);
+    hgWriteState(key, fresh);
+    return {
+      items: freshItems,
+      page: 1,
+      totalPages: hgAllTotalPages(fresh),
+      hasMore: hgAllHasMore(fresh)
+    };
+  }
+  if (!state) {
+    state = hgAllNewBatch(null);
+  }
+  var items = hgAllTake(state, HG_PAGE_SIZE);
+  var more = hgAllHasMore(state);
+  hgWriteState(key, state);
+  return {
+    items: items,
+    page: page,
+    totalPages: hgAllTotalPages(state),
+    hasMore: more
+  };
+}
+
+function hgList(params) {
+  params = params || {};
+  var page = toInt(params.page, 1);
+  if (page < 1 || page > 100000) throw SourceError("not_found", "页码无效");
+  var category = params.category == null ? "" : hgTrim(String(params.category));
+  if (!category) return hgListAll(page);
+  var genre = hgGenre(category);
+  if (!genre) throw SourceError("not_found", "分类不存在");
+  return hgListCategory(genre, page);
+}
+
+function hgRankings(params) {
+  var id = hgStr(params && params.board);
+  if (!id) return { boards: HG_BOARDS };
+  var board = HG_BOARDS.find(function (item) { return item.id === id; });
+  if (!board) throw SourceError("not_found", "红果没有这个榜单");
+  var page = toInt(params.page, 1);
+  if (page < 1 || page > 100000) throw SourceError("not_found", "榜单页码无效");
+  var url = HG_BASE + "/rank/" + id + (page > 1 ? "?page=" + page : "");
+  var html = hgGetText(url, {
+    "Referer": HG_BASE + "/",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+  }, "红果榜单页面不存在");
+  var data = hgFindLoader(hgRouterData(html), ["rank_" + id + "/page"], function (value) {
+    return value.content && Array.isArray(value.content.rankList);
+  });
+  if (!data || data.content.isSuccess === false) {
+    throw SourceError("upstream_changed", "暂时无法读取红果榜单，请重试");
+  }
+  var genre = id === "hot-real-drama" ? HG_GENRES[0] : id === "hot-comic-drama" ? HG_GENRES[1] : null;
+  var items = [];
+  var seen = {};
+  data.content.rankList.forEach(function (row) {
+    if (!row || typeof row !== "object") return;
+    var seriesId = typeof row.seriesId === "string" ? row.seriesId : typeof row.id === "string" ? row.id : "";
+    var rank = toInt(row.rank, 0);
+    if (!seriesId || !hgStr(row.title) || rank < 1 || seen[seriesId]) return;
+    var drama = hgDramaFromRow({
+      series_id_str: seriesId, title: row.title, cover: row.cover,
+      episode_cnt: row.episodeCount, description: row.description, tags: row.tags
+    }, genre);
+    if (!drama) return;
+    seen[seriesId] = true;
+    items.push({ rank: rank, drama: drama, metric: hgClip(hgFirst(row.primaryMetricText, row.heatText), 100) });
+  });
+  var pagination = data.content.pagination || {};
+  var total = toInt(pagination.totalPages, 0);
+  if (toInt(pagination.pageNum, page) !== page) throw SourceError("not_found", "红果榜单没有这一页");
+  return { items: items, totalPages: total, hasMore: total > 0 ? page < total : !!pagination.nextUrl };
 }
 
 function hgSearch(params) {
@@ -1611,6 +2022,7 @@ function hgMobileResolve(seriesId, videoId, params) {
 defineSource({
   categories: function () { return hgCategories(); },
   list: hgList,
+  rankings: hgRankings,
   search: hgSearch,
   detail: hgDetail,
   resolve: hgResolve,

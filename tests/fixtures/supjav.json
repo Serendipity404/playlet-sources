@@ -1,0 +1,180 @@
+{
+  "module": "supjav",
+  "generatedAt": "2026-12-29T00:00:00Z",
+  "notes": "Offline fixture for the SupJav SupJav-only adapter. Real site is protected by Cloudflare Turnstile; live unverified calls are expected to return challenge_required until an in-app WebView session is saved. The fixture content is synthetic and does not reproduce live titles or media.",
+  "requests": [
+    {
+      "url": "https://supjav.com/zh/",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8"
+      },
+      "body": "<!DOCTYPE html><html><head><title>SupJav Fixture</title></head><body><div class=\"posts\">\n<div class=\"post\">\n  <a href=\"https://supjav.com/zh/187772.html\" title=\"Test SupJav Title\"><img data-original=\"https://img.supjav.example/187772.jpg\" alt=\"Test SupJav Title\"></a>\n  <span class=\"label\">HD</span>\n  <h2><a href=\"https://supjav.com/zh/187772.html\">Test SupJav Title</a></h2>\n</div>\n<div class=\"post\">\n  <a href=\"https://supjav.com/zh/187773.html\" title=\"Second SuperJav Video\"><img data-original=\"https://img.supjav.example/187773.jpg\" alt=\"Second SuperJav Video\"></a>\n  <span class=\"label\">FHD</span>\n  <h2><a href=\"https://supjav.com/zh/187773.html\">Second SuperJav Video</a></h2>\n</div>\n<div class=\"post\">\n  <a href=\"https://supjav.com/zh/187774.html\" title=\"Third Video\"><img data-original=\"https://img.supjav.example/187774.jpg\" alt=\"Third Video\"></a>\n  <span class=\"label\">4K</span>\n  <h2><a href=\"https://supjav.com/zh/187774.html\">Third Video</a></h2>\n</div>\n</div>\n<div class=\"pagination\"><ul><li class=\"active\"><span>1</span></li><li><a href=\"https://supjav.com/zh/page/2/\">2</a></li><li><a rel=\"next\" href=\"https://supjav.com/zh/page/2/\">Next</a></li></ul></div></body></html>"
+    },
+    {
+      "url": "https://supjav.com/zh/page/2/",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8"
+      },
+      "body": "<!DOCTYPE html><html><head><title>SupJav Fixture</title></head><body><div class=\"posts\">\n<div class=\"post\">\n  <a href=\"https://supjav.com/zh/187775.html\" title=\"Fourth Video\"><img data-original=\"https://img.supjav.example/187775.jpg\" alt=\"Fourth Video\"></a>\n  <span class=\"label\">HD</span>\n  <h2><a href=\"https://supjav.com/zh/187775.html\">Fourth Video</a></h2>\n</div>\n<div class=\"post\">\n  <a href=\"https://supjav.com/zh/187776.html\" title=\"Fifth Video\"><img data-original=\"https://img.supjav.example/187776.jpg\" alt=\"Fifth Video\"></a>\n  <span class=\"label\">HD</span>\n  <h2><a href=\"https://supjav.com/zh/187776.html\">Fifth Video</a></h2>\n</div>\n</div>\n<div class=\"pagination\"><ul><li><a href=\"https://supjav.com/zh/\">1</a></li><li class=\"active\"><span>2</span></li></ul></div></body></html>"
+    },
+    {
+      "url": "https://supjav.com/zh/popular/page/1/",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8"
+      },
+      "body": "<!DOCTYPE html><html><head><title>SupJav Fixture</title></head><body><div class=\"posts\">\n<div class=\"post\">\n  <a href=\"https://supjav.com/zh/187800.html\" title=\"Popular Video\"><img data-original=\"https://img.supjav.example/187800.jpg\" alt=\"Popular Video\"></a>\n  <span class=\"label\">HD</span>\n  <h2><a href=\"https://supjav.com/zh/187800.html\">Popular Video</a></h2>\n</div>\n</div>\n<div class=\"pagination\"><ul><li class=\"active\"><span>1</span></li><li><a href=\"https://supjav.com/zh/popular/page/2/\">2</a></li><li><a href=\"https://supjav.com/zh/popular/page/3/\">3</a></li></ul></div></body></html>"
+    },
+    {
+      "url": "https://supjav.com/zh/?s=teacher",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8"
+      },
+      "body": "<!DOCTYPE html><html><head><title>SupJav Fixture</title></head><body><div class=\"posts\">\n<div class=\"post\">\n  <a href=\"https://supjav.com/zh/187790.html\" title=\"Teacher Search Result\"><img data-original=\"https://img.supjav.example/187790.jpg\" alt=\"Teacher Search Result\"></a>\n  <span class=\"label\">HD</span>\n  <h2><a href=\"https://supjav.com/zh/187790.html\">Teacher Search Result</a></h2>\n</div>\n</div>\n<div class=\"pagination\"><ul><li class=\"active\"><span>1</span></li><li><a href=\"https://supjav.com/zh/page/2/?s=teacher\">2</a></li></ul></div></body></html>"
+    },
+    {
+      "url": "https://supjav.com/zh/page/2/?s=teacher",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8"
+      },
+      "body": "<!DOCTYPE html><html><head><title>SupJav Fixture</title></head><body><div class=\"posts\">\n<div class=\"post\">\n  <a href=\"https://supjav.com/zh/187791.html\" title=\"Teacher Second Result\"><img data-original=\"https://img.supjav.example/187791.jpg\" alt=\"Teacher Second Result\"></a>\n  <span class=\"label\">HD</span>\n  <h2><a href=\"https://supjav.com/zh/187791.html\">Teacher Second Result</a></h2>\n</div>\n</div>\n<div class=\"pagination\"><ul><li><a href=\"https://supjav.com/zh/?s=teacher\">1</a></li><li class=\"active\"><span>2</span></li></ul></div></body></html>"
+    },
+    {
+      "url": "https://supjav.com/zh/187772.html",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8"
+      },
+      "body": "<!DOCTYPE html><html><head>\n<meta property=\"og:title\" content=\"Test SupJav Title - SupJav\">\n<meta property=\"og:image\" content=\"https://img.supjav.example/187772.jpg\">\n<meta name=\"description\" content=\"A test synopsis for the SupJav fixture.\">\n</head><body>\n<div class=\"post-meta\">\n  <h2>Test SupJav Title</h2>\n  <div class=\"photo\"><img src=\"https://img.supjav.example/187772.jpg\" alt=\"Test SupJav Title\"></div>\n  <div class=\"tags\">Tags: <a href=\"https://supjav.com/zh/tag/drama/\">Drama</a> <a href=\"https://supjav.com/zh/tag/hd/\">HD</a></div>\n  <p><strong>Maker:</strong> Test Studio</p>\n  <p><strong>Cast:</strong> Actor One, Actor Two</p>\n</div>\n<div class=\"btnst\">\n  <a class=\"btn btn-primary\" data-link=\"654321\">TV Player</a>\n  <a class=\"btn\" data-link=\"111\">FST Player</a>\n</div>\n</body></html>"
+    },
+    {
+      "url": "https://supjav.com/zh/999999.html",
+      "status": 404,
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8"
+      },
+      "body": "<html><body>Not Found</body></html>"
+    },
+    {
+      "url": "https://lk1.supremejav.com/supjav.php?c=123456",
+      "status": 302,
+      "headers": {
+        "Location": "https://lk1.supremejav.com/tv/player/123456.html",
+        "Content-Type": "text/html; charset=utf-8"
+      },
+      "body": ""
+    },
+    {
+      "url": "https://lk1.supremejav.com/tv/player/123456.html",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8"
+      },
+      "body": "<html><body><script>var urlPlay = 'https://cdn.supjav.example/hls/123456/master.m3u8';</script></body></html>"
+    },
+    {
+      "url": "https://supjav.com/zh/page/9/",
+      "status": 403,
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8"
+      },
+      "body": "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body><div id=\"challenge-platform\"></div><script>window._cf_chl_opt={};</script></body></html>"
+    }
+  ],
+  "tests": [
+    {
+      "action": "categories",
+      "name": "returns home and popular categories",
+      "assert": "if(!Array.isArray(data)||data.length!==2||data[0].id!=='home'||data[1].id!=='popular') throw new Error('unexpected categories');"
+    },
+    {
+      "action": "list",
+      "name": "parses home page one with cards and pagination",
+      "params": {
+        "category": "home",
+        "page": 1
+      },
+      "assert": "if(data.items.length!==3||data.items[0].dramaId!=='187772'||data.items[0].title!=='Test SupJav Title'||data.items[0].cover!=='https://img.supjav.example/187772.jpg'||data.totalPages!==2||data.hasMore!==true) throw new Error('bad home page 1: '+JSON.stringify(data));"
+    },
+    {
+      "action": "list",
+      "name": "parses home page two without next page",
+      "params": {
+        "category": "home",
+        "page": 2
+      },
+      "assert": "if(data.items.length!==2||data.items[0].dramaId!=='187775'||data.totalPages!==2||data.hasMore!==false) throw new Error('bad home page 2');"
+    },
+    {
+      "action": "list",
+      "name": "parses popular page with three pages",
+      "params": {
+        "category": "popular",
+        "page": 1
+      },
+      "assert": "if(data.items[0].dramaId!=='187800'||data.totalPages!==3||data.hasMore!==true) throw new Error('bad popular page');"
+    },
+    {
+      "action": "search",
+      "name": "parses search page one",
+      "params": {
+        "query": "teacher",
+        "page": 1
+      },
+      "assert": "if(data.items.length!==1||data.items[0].dramaId!=='187790'||data.totalPages!==2||data.hasMore!==true) throw new Error('bad search page 1');"
+    },
+    {
+      "action": "search",
+      "name": "parses search page two",
+      "params": {
+        "query": "teacher",
+        "page": 2
+      },
+      "assert": "if(data.items[0].dramaId!=='187791'||data.totalPages!==2||data.hasMore!==false) throw new Error('bad search page 2');"
+    },
+    {
+      "action": "detail",
+      "name": "parses detail meta, cover, tags, maker and cast",
+      "params": {
+        "id": "187772"
+      },
+      "assert": "if(data.drama.title!=='Test SupJav Title'||data.drama.cover!=='https://img.supjav.example/187772.jpg'||data.chapters.length!==1||data.chapters[0].id!=='187772'||data.drama.tags.indexOf('Drama')<0||!data.drama.actors||data.drama.actors.length<2) throw new Error('bad detail: '+JSON.stringify(data));"
+    },
+    {
+      "action": "detail",
+      "name": "reports missing detail as not_found",
+      "params": {
+        "id": "999999"
+      },
+      "expectError": true,
+      "expectCode": "not_found"
+    },
+    {
+      "action": "resolve",
+      "name": "reverses data-link, reads redirect manually and parses urlPlay",
+      "params": {
+        "drama": {
+          "dramaId": "187772"
+        },
+        "chapter": {
+          "id": "187772"
+        }
+      },
+      "assert": "if(data.url!=='https://cdn.supjav.example/hls/123456/master.m3u8'||data.format!=='hls'||!data.headers||!data.headers.Referer) throw new Error('bad resolve: '+JSON.stringify(data));"
+    },
+    {
+      "action": "list",
+      "name": "maps Cloudflare 403 page to challenge_required",
+      "params": {
+        "category": "home",
+        "page": 9
+      },
+      "expectError": true,
+      "expectCode": "challenge_required"
+    }
+  ]
+}

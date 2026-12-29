@@ -1,10 +1,11 @@
 // Playlet source module test harness.
 // Usage:
-//   node tests/harness.mjs <module-dir> [fixture.json] [--live [--metadata-only]]
+//   node tests/harness.mjs <module-dir> [fixture.json] [--live [--metadata-only] [--use-env-proxy]]
 // Loads sdk/playlet-sdk.js + module main.js in a vm context with Playlet's
 // synchronous host bridge. Without --live every request must match a fixture
 // rule. --live follows a current listing entry through detail and resolve.
-// --metadata-only stops before resolve.
+// --metadata-only stops before resolve. --use-env-proxy lets live curls use
+// HTTP(S)_PROXY instead of bypassing local proxies.
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import vm from 'node:vm';
@@ -16,7 +17,8 @@ const root = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const live = args.includes('--live');
 const metadataOnly = args.includes('--metadata-only');
-const positional = args.filter(a => a !== '--live' && a !== '--metadata-only');
+const useEnvProxy = args.includes('--use-env-proxy');
+const positional = args.filter(a => a !== '--live' && a !== '--metadata-only' && a !== '--use-env-proxy');
 const moduleDir = resolve(positional[0]);
 const fixturePath = positional[1] ? resolve(positional[1]) : join(root, 'tests', 'fixtures', moduleDir.split('/').slice(-1)[0] + '.json');
 
@@ -62,7 +64,7 @@ function fixtureRequest(req) {
 
 function curlRequest(req) {
   const method = (req.method || 'GET').toUpperCase();
-  const cmd = ['-sS', '--noproxy', '*', '--max-time', '20', '-X', method, '-w', '\n__PLAYLET_STATUS__%{http_code}'];
+  const cmd = ['-sS', ...(useEnvProxy ? [] : ['--noproxy', '*']), '--max-time', '20', '-X', method, '-w', '\n__PLAYLET_STATUS__%{http_code}'];
   for (const [k, v] of Object.entries(req.headers || {})) cmd.push('-H', `${k}: ${v}`);
   let input = null;
   if (req.body !== undefined && req.body !== null) {
@@ -184,7 +186,7 @@ const call = (action, params = {}) => {
   return JSON.parse(raw);
 };
 const definition = vm.runInContext('__playlet_definition', context);
-const exported = ['categories', 'list', 'search', 'detail', 'resolve', 'danmaku', 'account', 'login', 'logout']
+const exported = ['categories', 'list', 'rankings', 'search', 'detail', 'resolve', 'danmaku', 'account', 'login', 'logout']
   .filter(name => definition && typeof definition[name] === 'function');
 
 let failures = 0;
@@ -206,6 +208,7 @@ if (!live) {
       const res = call(t.action, t.params || {});
       if (t.expectError) {
         if (res.ok) throw new Error('expected error, got ok');
+        if (t.expectCode && res.code !== t.expectCode) throw new Error(`expected error code ${t.expectCode}, got ${res.code}`);
         return;
       }
       if (!res.ok) throw new Error(`error ${res.code}: ${res.error}`);
@@ -239,6 +242,14 @@ if (!live) {
   }
   const itemsOf = data => Array.isArray(data) ? data : data?.items || data?.categories || [];
   const count = data => `items=${itemsOf(data).length}`;
+  if (exported.includes('rankings')) {
+    const boards = audit('rankings', {}, data => `boards=${data.boards?.length ?? 0}`)?.boards ?? [];
+    for (const [index, board] of boards.entries()) {
+      const ranks = data => `board=${board.id} items=${itemsOf(data).length} firstRank=${data.items?.[0]?.rank ?? 0}`;
+      const first = audit('rankings', { board: board.id, page: 1 }, ranks);
+      if (index === 0 && first?.hasMore) audit('rankings', { board: board.id, page: 2 }, ranks);
+    }
+  }
   const categories = itemsOf(audit('categories', {}, count));
   const category = categories[0]?.id ?? '';
   const catalog = audit('list', { page: 1, category: String(category) }, count);
