@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="title desc">
+  <title id="title">Playlet 官方站源签名与热更新流程</title>
+  <desc id="desc">维护者在 playlet-sources 修改公开 6 个和限制级 13 个站源，经构建与 Ed25519 签名生成 public.json 和 adult.json。GitHub raw 只分发公开文件；Playlet 核心验签、核对 SHA-256 后原子替换本地模块。个人版在本地 PIN 解锁后逐个安装限制级模块，家庭版只接受公开目录。</desc>
+  <rect width="960" height="420" rx="24" fill="#f5f1eb"/>
+  <style>
+    .h { font: 700 22px "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #2b2622; }
+    .t { font: 600 15px "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #2b2622; }
+    .s { font: 400 13px "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #665b51; }
+    .m { font: 500 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #4a4037; }
+    .card { fill: #fffdf9; stroke: #dfd5c8; stroke-width: 1.5; }
+    .arrow { stroke: #b07a47; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .warm { fill: #fbe8d3; stroke: #e2ad76; }
+    .sage { fill: #e7efe4; stroke: #a9bfa0; }
+  </style>
+  <text x="32" y="46" class="h">Playlet 站源：签名目录与热更新</text>
+  <text x="32" y="70" class="s">一份源码，两个频道；客户端只信任内置公钥，不信任网络传输本身。</text>
+
+  <rect x="28" y="96" width="270" height="286" rx="16" class="card"/>
+  <text x="46" y="126" class="t">playlet-sources 仓库</text>
+  <rect x="46" y="142" width="234" height="46" rx="10" class="warm"/>
+  <text x="58" y="161" class="m">modules/public/ · 6 个</text>
+  <text x="58" y="179" class="s">鬼片 · 韩小圈 · 红果 · 爱看 · 青空 · 泰圈</text>
+  <rect x="46" y="198" width="234" height="46" rx="10" class="warm"/>
+  <text x="58" y="217" class="m">modules/adult/ · 13 个</text>
+  <text x="58" y="235" class="s">adult: true，不进入公开快照</text>
+  <text x="46" y="278" class="t">build_catalog.py</text>
+  <text x="46" y="300" class="s">校验 manifest、大小、路径与清单字段</text>
+  <text x="46" y="325" class="t">sign_catalog.py · Ed25519</text>
+  <text x="46" y="347" class="s">私钥只在发布环境；updatedAt 固定</text>
+  <text x="46" y="367" class="m">public.json · adult.json · SHA256SUMS</text>
+
+  <path d="M306 238 H352" class="arrow"/><path d="M344 229 L354 238 L344 247" class="arrow"/>
+
+  <rect x="362" y="96" width="240" height="286" rx="16" class="card"/>
+  <text x="380" y="126" class="t">GitHub raw · main</text>
+  <text x="380" y="148" class="s">热更新入口（目录可读，写入需验签）</text>
+  <rect x="380" y="164" width="204" height="58" rx="10" class="sage"/>
+  <text x="392" y="187" class="m">catalogs/public.json</text>
+  <text x="392" y="207" class="s">公开广播 · 6 个模块</text>
+  <rect x="380" y="234" width="204" height="58" rx="10" class="sage"/>
+  <text x="392" y="257" class="m">catalogs/adult.json</text>
+  <text x="392" y="277" class="s">仅个人版解锁后读取</text>
+  <text x="380" y="320" class="m">catalogs/sources/&lt;id&gt;/</text>
+  <text x="380" y="339" class="s">manifest.json · main.js · CHANGELOG.md</text>
+  <text x="380" y="363" class="s">每个文件按 SHA-256 核对后再安装</text>
+
+  <path d="M610 238 H656" class="arrow"/><path d="M648 229 L658 238 L648 247" class="arrow"/>
+
+  <rect x="666" y="96" width="266" height="286" rx="16" class="card"/>
+  <text x="684" y="126" class="t">Playlet 客户端（本机）</text>
+  <text x="684" y="148" class="s">Go 核心 · 验签 → 核对摘要 → 原子替换</text>
+  <rect x="684" y="164" width="230" height="68" rx="10" class="warm"/>
+  <text x="696" y="187" class="t">个人版 personal</text>
+  <text x="696" y="206" class="s">本地 PIN 解锁后逐个确认安装限制级</text>
+  <text x="696" y="223" class="s">支持自定义仓库、ZIP 与 MacCMS</text>
+  <rect x="684" y="244" width="230" height="68" rx="10" class="sage"/>
+  <text x="696" y="267" class="t">家庭版 family</text>
+  <text x="696" y="286" class="s">仅公开目录；核心直接拒绝 adult: true</text>
+  <text x="696" y="303" class="s">隐藏限制级入口与自定义站源入口</text>
+  <text x="684" y="339" class="m">内置公钥校验签名，不随包携带私钥</text>
+  <text x="684" y="363" class="s">更新失败保留旧模块，单项失败不影响其余</text>
+</svg>

@@ -1,9 +1,10 @@
 // Playlet source module test harness.
 // Usage:
-//   node tests/harness.mjs <module-dir> [fixture.json] [--live]
+//   node tests/harness.mjs <module-dir> [fixture.json] [--live [--metadata-only]]
 // Loads sdk/playlet-sdk.js + module main.js in a vm context with Playlet's
 // synchronous host bridge. Without --live every request must match a fixture
-// rule; with --live requests are executed with curl.
+// rule. --live follows a current listing entry through detail and resolve.
+// --metadata-only stops before resolve.
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import vm from 'node:vm';
@@ -14,7 +15,8 @@ import { types as utilTypes } from 'node:util';
 const root = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const live = args.includes('--live');
-const positional = args.filter(a => a !== '--live');
+const metadataOnly = args.includes('--metadata-only');
+const positional = args.filter(a => a !== '--live' && a !== '--metadata-only');
 const moduleDir = resolve(positional[0]);
 const fixturePath = positional[1] ? resolve(positional[1]) : join(root, 'tests', 'fixtures', moduleDir.split('/').slice(-1)[0] + '.json');
 
@@ -223,21 +225,38 @@ if (!live) {
     });
   }
 } else {
-  for (const action of ['categories', 'list', 'search', 'detail', 'resolve']) {
-    if (!exported.includes(action)) continue;
-    let params = {};
-    if (action === 'search') params = { query: '庆余年', page: 1 };
-    else if (action === 'list') params = { page: 1, category: '' };
-    else if (action === 'detail') params = { id: fixture?.live?.detailId || '' };
-    else if (action === 'resolve') {
-      const detailId = fixture?.live?.detailId || '';
-      const det = detailId ? call('detail', { id: detailId }) : null;
-      const ch = det && det.ok && Array.isArray(det.data.chapters) ? det.data.chapters[0] : null;
-      params = ch ? { drama: det.data.drama, chapter: ch } : { drama: {}, chapter: {} };
-    }
+  // Summarize stages without logging titles, media URLs, credentials or request headers.
+  function audit(action, params, summarize) {
+    if (!exported.includes(action)) return;
     const res = call(action, params);
-    if (res.ok) console.log('  ✓', action, JSON.stringify(res.data).slice(0, 180));
-    else console.log('  ✗', action, res.code, res.error);
+    if (res.ok) {
+      console.log('  ✓', action, summarize(res.data));
+      return res.data;
+    }
+    failures++;
+    const status = /\bHTTP ([1-5]\d\d)\b/.exec(res.error || '');
+    console.log('  ✗', action, res.code || 'unknown', status ? `HTTP ${status[1]}` : '');
+  }
+  const itemsOf = data => Array.isArray(data) ? data : data?.items || data?.categories || [];
+  const count = data => `items=${itemsOf(data).length}`;
+  const categories = itemsOf(audit('categories', {}, count));
+  const category = categories[0]?.id ?? '';
+  const catalog = audit('list', { page: 1, category: String(category) }, count);
+  const sample = itemsOf(catalog).find(row => row.dramaId || row.id);
+  if (sample) {
+    if (sample.title) {
+      const query = Array.from(String(sample.title)).slice(0, 8).join('');
+      audit('search', { query, page: 1 }, count);
+    }
+    const detail = audit('detail', { id: String(sample.dramaId || sample.id) }, data => `episodes=${data.chapters?.length ?? 0}`);
+    if (!metadataOnly && detail?.chapters?.length) {
+      audit('resolve', { drama: detail.drama, chapter: detail.chapters[0] }, data => {
+        const routes = data.routes?.length ? data.routes : (data.url ? [data] : []);
+        return `routes=${routes.length} formats=${routes.map(route => route.format || 'unknown').join(',')}`;
+      });
+    }
+  } else {
+    console.log('  — search/detail/resolve skipped: no current listing entry');
   }
 }
 process.exit(failures ? 1 : 0);

@@ -2,6 +2,10 @@
 
 Playlet 通过两个独立的签名目录分发站源。每个站源包含 `manifest.json` 和 `main.js`。客户端先验签，再按目录中的相对路径下载文件并核对摘要。
 
+![Playlet 站源签名与热更新流程：模块仓库经构建和 Ed25519 签名后发布目录，客户端验签、核对摘要并原子替换，个人版解锁后安装限制级，家庭版只接受公开目录](docs/assets/catalog-flow.svg)
+
+当前发布：目录 `updatedAt` 为 `2026-12-29T00:39:00Z`，公开目录 6 个站源，限制级目录 13 个站源。公开站源版本：`guipian 1.0.0`、`hanxiaoquan 1.0.2`、`hongguo 1.1.0`、`ikanbot 1.0.0`、`sorani 1.0.1`、`taiquan 1.0.1`。
+
 签名目录随仓库 `main` 分支热更新，历史版本与对应目录快照见 [Releases](https://github.com/Serendipity404/playlet-sources/releases)。
 
 | 频道 | 目录入口 | 范围 |
@@ -18,7 +22,7 @@ python3 scripts/verify_catalog.py
 python3 tests/run_fixtures.py
 ```
 
-第一条命令使用固定的 Ed25519 公钥检查两个目录，按 `modules/` 与 [发布元数据](spec/release.json) 重算签名内容，核对所有文件副本和 `catalogs/SHA256SUMS`。第二条命令用 [测试工具](tests/harness.mjs) 运行全部 19 份离线样例，不访问站点。发布前同样执行这两项检查。离线样例通过不能证明站点当前可用。公开站源近期实测见 [tests/availability-public-a.md](tests/availability-public-a.md)。
+第一条命令使用固定的 Ed25519 公钥检查两个目录，按 `modules/` 与 [发布元数据](spec/release.json) 重算签名内容，核对所有文件副本和 `catalogs/SHA256SUMS`。第二条命令用 [测试工具](tests/harness.mjs) 运行全部 19 份离线样例，不访问站点。发布前同样执行这两项检查。离线样例通过不能证明站点当前可用。公开站源近期实测与 1.0.4 交付验收见 [tests/availability.md](tests/availability.md)。
 
 ## 修改站源与记录变更
 

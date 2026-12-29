@@ -125,6 +125,18 @@
           "message": "请登录后播放本集"
         }
       }
+    },
+    {
+      "match": "^https://api\\.sorani\\.cc/sorani-cms/api/video/episode/9003/play\\?lineCode=anime_jp_m3u8$",
+      "body": {
+        "code": 200,
+        "data": {
+          "canPlay": true,
+          "playUrl": "https://cdn.example/primary?id=9003",
+          "hlsUrl": "https://cdn.example/backup?id=9003",
+          "hls": ["https://cdn.example/backup?id=9003", "https://cdn.example/primary?id=9003"]
+        }
+      }
     }
   ],
   "tests": [
@@ -228,6 +240,12 @@
         }
       },
       "assert": "if (data.url !== 'https://cdn.example/sorani/9001.m3u8') throw new Error('bad url'); if (data.format !== 'hls') throw new Error('bad format'); if (!data.headers || data.headers.Referer !== 'https://www.sorani.net/') throw new Error('bad headers');"
+    },
+    {
+      "action": "resolve",
+      "name": "resolve preserves the primary line and protocol without a path extension",
+      "params": { "chapter": { "id": "123:9003" } },
+      "assert": "if (data.url !== 'https://cdn.example/primary?id=9003' || data.format !== 'hls') throw new Error('primary'); if (data.routes.length !== 2 || data.routes[0].url !== data.url || data.routes.some(route => route.format !== 'hls' || !route.headers.Referer)) throw new Error('HLS fallbacks');"
     },
     {
       "action": "logout",

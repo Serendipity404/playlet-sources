@@ -176,9 +176,10 @@ function hxqPickPlaylist(body, sourceId) {
     var start = body.indexOf(marker);
     if (start < 0) continue;
     var segment = body.slice(start + marker.length);
-    var end = segment.indexOf('<div class="playlist');
-    if (end < 0) end = segment.indexOf("</section>");
-    if (end >= 0) segment = segment.slice(0, end);
+    var boundary = segment.search(/<div\s+(?:id="playlist|class="playlist)/i);
+    if (boundary >= 0) segment = segment.slice(0, boundary);
+    var sectionEnd = segment.indexOf("</section>");
+    if (sectionEnd >= 0) segment = segment.slice(0, sectionEnd);
     var chapters = [];
     var seenUrls = {};
     var index = 0;
@@ -224,6 +225,40 @@ function hxqPickPlaylist(body, sourceId) {
     });
   }
   return result;
+}
+
+function hxqPlaybackRoutes(body, pageUrl) {
+  var headers = { "Referer": HXQ_BASE + "/", "User-Agent": HXQ_UA };
+  var routes = [];
+  var byUrl = Object.create(null);
+  function add(raw, mime) {
+    var value = hxqTrim(raw).replace(/\\\//g, "/");
+    if (value === "" || (/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^https?:\/\//i.test(value))) return;
+    var url = joinURL(pageUrl, value);
+    if (!/^https?:\/\/[^/?#\s]+/i.test(url) || /^https?:\/\/[^/?#]*@/i.test(url)) return;
+    var format = "";
+    if (/mpegurl/i.test(mime) || /\.m3u8(?:[?#]|$)/i.test(url)) format = "hls";
+    else if (/^video\/mp4\b/i.test(mime) || /\.mp4(?:[?#]|$)/i.test(url)) format = "mp4";
+    if (byUrl[url]) {
+      if (format && !byUrl[url].format) byUrl[url].format = format;
+      return;
+    }
+    var route = { url: url, headers: headers, format: format };
+    byUrl[url] = route;
+    routes.push(route);
+  }
+  var now = /var\s+now\s*=\s*["']([^"']+)["']/i.exec(body);
+  if (now) add(now[1], "");
+  var video = /<video\b[^>]*>[\s\S]*?<\/video>/i.exec(body);
+  if (video) {
+    var tags = video[0].match(/<(?:video|source)\b[^>]*>/gi) || [];
+    for (var i = 0; i < tags.length; i++) add(attr(tags[i], "src"), attr(tags[i], "type"));
+  }
+  if (routes.length === 0) {
+    var direct = /https?:\/\/[^"'\s<>\\]+\.(?:m3u8|mp4)(?:\?[^"'\s<>\\]*)?/i.exec(body);
+    if (direct) add(direct[0], "");
+  }
+  return routes;
 }
 
 defineSource({
@@ -358,33 +393,16 @@ defineSource({
     }
     var pageUrl = hxqTrim(chapter.pageUrl);
     if (pageUrl === "" && /^https?:\/\//i.test(hxqTrim(chapter.id))) pageUrl = hxqTrim(chapter.id);
-    if (hxqPlayUrl(pageUrl) === "") {
+    pageUrl = hxqPlayUrl(pageUrl);
+    if (pageUrl === "") {
       throw SourceError("parse_error", "韩小圈播放页地址无效");
     }
     var body = hxqRequest(pageUrl);
-    var nowMatch = /var\s+now\s*=\s*["']([^"']+)["']/i.exec(body);
-    var address = nowMatch ? hxqTrim(nowMatch[1]) : "";
-    if (address === "") {
-      var mediaMatch = /https?:\/\/[^"'\s<>\\]+\.(?:m3u8|mp4)(?:\?[^"'\s<>\\]*)?/i.exec(body);
-      address = mediaMatch ? mediaMatch[0] : "";
-    }
-    if (address === "") {
+    var routes = hxqPlaybackRoutes(body, pageUrl);
+    if (routes.length === 0) {
       throw SourceError("not_found", "韩小圈该集暂无可用播放地址");
     }
-    if (address.indexOf("//") === 0) address = "https:" + address;
-    if (!/^https?:\/\//i.test(address) || /^https?:\/\/[^\/?#]*@/.test(address)) {
-      throw SourceError("parse_error", "韩小圈播放地址无效");
-    }
-    var path = address.replace(/^https?:\/\/[^\/?#]+/i, "").split("?")[0].toLowerCase();
-    var result = {
-      url: address,
-      headers: {
-        "Referer": HXQ_BASE + "/",
-        "User-Agent": HXQ_UA
-      }
-    };
-    if (/\.m3u8$/.test(path)) result.format = "hls";
-    else if (/\.mp4$/.test(path)) result.format = "mp4";
-    return result;
+    if (routes.length === 1) return routes[0];
+    return { url: routes[0].url, format: routes[0].format, headers: routes[0].headers, routes: routes };
   }
 });

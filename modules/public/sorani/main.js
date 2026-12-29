@@ -471,41 +471,36 @@ function resolvePlayback(params) {
       throw SourceError("upstream_changed", message !== "" ? "青空：" + message : "青空该分集暂不可播放");
     }
   }
-  var url = textOf(first(row, ["playUrl", "url", "hlsUrl"]));
   var hlsField = row.hls;
-  if (url === "" && typeof hlsField === "string") url = hlsField.trim();
+  var headers = { "Referer": SITE + "/", "User-Agent": UA };
   var routes = [];
-  if (typeof hlsField === "string" && /^https?:\/\//i.test(hlsField.trim())) {
-    routes.push(hlsField.trim());
-  } else if (Array.isArray(hlsField)) {
-    for (var i = 0; i < hlsField.length; i++) {
-      var one = textOf(hlsField[i]);
-      if (/^https?:\/\//i.test(one) && routes.indexOf(one) < 0) routes.push(one);
+  var byUrl = Object.create(null);
+  function addRoute(value, isHls) {
+    var url = textOf(value);
+    if (!/^https?:\/\/[^/?#\s]+/i.test(url) || /^https?:\/\/[^/?#]*@/i.test(url)) return;
+    var format = isHls || /\.m3u8(?:[?#]|$)/i.test(url) ? "hls" : "mp4";
+    if (byUrl[url]) {
+      if (format === "hls") byUrl[url].format = format;
+      return;
     }
+    var route = { url: url, headers: headers, format: format };
+    byUrl[url] = route;
+    routes.push(route);
   }
-  if (url === "" && routes.length > 0) url = routes[0];
-  if (!/^https?:\/\//i.test(url)) {
+  addRoute(first(row, ["playUrl", "url"]), hlsField === true);
+  addRoute(row.hlsUrl, true);
+  if (Array.isArray(hlsField)) {
+    for (var i = 0; i < hlsField.length; i++) addRoute(hlsField[i], true);
+  } else if (typeof hlsField === "string") {
+    addRoute(hlsField, true);
+  }
+  if (routes.length === 0) {
     var notice = textOf(first(row, ["advertisingIncompleteMessage", "notice"]));
     if (notice !== "") throw SourceError("upstream_changed", "青空：" + notice);
-    throw SourceError("upstream_changed", "青空该分集暂无可用播放地址");
+    throw SourceError("not_found", "青空该分集暂无可用播放地址");
   }
-  if (routes.indexOf(url) < 0) routes.unshift(url);
-  var isHls = hlsField === true || /\.m3u8(\?|$)/i.test(url);
-  var result = {
-    url: url,
-    headers: { "Referer": SITE + "/", "User-Agent": UA },
-    format: isHls ? "hls" : "mp4"
-  };
-  if (routes.length > 1) {
-    result.routes = [];
-    for (var j = 0; j < routes.length; j++) {
-      result.routes.push({
-        url: routes[j],
-        headers: { "Referer": SITE + "/", "User-Agent": UA },
-        format: /\.m3u8(\?|$)/i.test(routes[j]) ? "hls" : "mp4"
-      });
-    }
-  }
+  var result = { url: routes[0].url, headers: headers, format: routes[0].format };
+  if (routes.length > 1) result.routes = routes;
   return result;
 }
 

@@ -24,6 +24,11 @@
       "method": "GET",
       "url": "https://www.jennyhow.com/play/201-1-1.html",
       "body": "<html><body><script>var now = \"https://cdn.example.com/hxq/201-1-1.m3u8\";</script></body></html>"
+    },
+    {
+      "method": "GET",
+      "url": "https://www.jennyhow.com/play/201-1-2.html",
+      "body": "<video src=\"blob:https://www.jennyhow.com/local\"><source src=\"../media/index?episode=2&amp;q=hd\" type=\"application/vnd.apple.mpegurl\"><source src=\"//cdn.example.com/sample.mp4#t=0\" type=\"video/mp4\"></video>"
     }
   ],
   "tests": [
@@ -72,6 +77,12 @@
         }
       },
       "assert": "if (data.url !== 'https://cdn.example.com/hxq/201-1-1.m3u8') throw new Error('url'); if (data.format !== 'hls') throw new Error('format'); if (data.headers.Referer !== 'https://www.jennyhow.com/') throw new Error('referer');"
+    },
+    {
+      "name": "resolve reads typed and relative media alternatives from video markup",
+      "action": "resolve",
+      "params": { "drama": { "dramaId": "201" }, "chapter": { "pageUrl": "https://www.jennyhow.com/play/201-1-2.html" } },
+      "assert": "if (data.url !== 'https://www.jennyhow.com/media/index?episode=2&q=hd' || data.format !== 'hls') throw new Error('relative HLS'); if (data.routes.length !== 2 || data.routes[1].url !== 'https://cdn.example.com/sample.mp4#t=0' || data.routes[1].format !== 'mp4') throw new Error('MP4 fallback');"
     }
   ],
   "live": {
