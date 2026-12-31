@@ -274,26 +274,49 @@ function anchorsIn(html, filter) {
 
 function playerButtons(html) {
   var out = [];
-  var btnStart = -1;
-  var bm = /<div\b[^>]*class="[^"]*\bbtnst\b[^"]*"[^>]*>/i.exec(html);
   var scope = html;
-  if (bm) {
-    btnStart = bm.index + bm[0].length;
-    var rest = html.slice(btnStart);
-    var stop = rest.search(/<\/div>\s*(?:<div\b|<hr\b|$)/i);
-    scope = stop >= 0 ? rest.slice(0, stop + 6) : rest.slice(0, 20000);
+  var wrapper = /<div\b[^>]*\bclass\s*=\s*(["'])[^"']*\bbtnst\b[^"']*\1[^>]*>/i.exec(html);
+  if (wrapper) {
+    var start = wrapper.index + wrapper[0].length;
+    var rest = html.slice(start, start + 32000);
+    var div = /<\/?div\b[^>]*>/gi;
+    var depth = 1;
+    var part;
+    while ((part = div.exec(rest)) !== null) {
+      depth += part[0].charAt(1) === "/" ? -1 : 1;
+      if (depth === 0) break;
+    }
+    scope = part ? rest.slice(0, part.index) : rest;
   }
-  var anchorRe = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+  var control = /<(a|button)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi;
   var m;
-  while ((m = anchorRe.exec(scope)) !== null) {
-    var text = cleanText(m[2]);
-    var dataLink = attr(m[1], "data-link");
-    if (dataLink === "") dataLink = attr(m[1], "data-url");
-    if (text === "" || dataLink === "") continue;
-    out.push({ name: text, dataLink: dataLink });
+  while ((m = control.exec(scope)) !== null) {
+    var dataLink = firstText(attr(m[2], "data-link"), attr(m[2], "data-url"));
+    var name = firstText(attr(m[2], "data-player"), cleanText(m[3]), attr(m[2], "aria-label"), attr(m[2], "title"));
+    if (name === "" || dataLink === "") continue;
+    out.push({ name: name, dataLink: dataLink });
     if (out.length >= 30) break;
   }
   return out;
+}
+
+function mediaAddress(base, value) {
+  if (!/^(?:https:\/\/|\/\/|\/)[^\s]+\.(?:m3u8|mp4)(?:[?#][^\s]*)?$/i.test(value)) return "";
+  try {
+    var url = absoluteURL(base, value);
+    return /^https:\/\//i.test(url) ? url : "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function mediaResult(url, referer) {
+  allowHostOf(url);
+  return {
+    url: url,
+    headers: { "Referer": referer, "User-Agent": BROWSER_UA, "Accept": "*/*" },
+    format: /\.mp4(?:[?#]|$)/i.test(url) ? "mp4" : "hls"
+  };
 }
 
 function reverseString(s) {
@@ -425,9 +448,20 @@ defineSource({
         break;
       }
     }
-    if (!tv) {
-      throw SourceError("not_found", "SupJav 该视频未提供 TV 播放线路（可能仅有其他播放器）");
+    var direct = "";
+    for (var j = 0; j < buttons.length && direct === ""; j++) {
+      direct = mediaAddress(page.url, buttons[j].dataLink);
     }
+    if (!tv) {
+      if (direct !== "") return mediaResult(direct, page.url);
+      if (buttons.length > 0) throw SourceError("web_player_required", "SupJav 此条目需使用官网网页播放器");
+      if (/\bbtnst\b|<(?:video|iframe)\b/i.test(page.body)) {
+        throw SourceError("upstream_changed", "SupJav 播放器结构有变化，请打开官网查看");
+      }
+      throw SourceError("not_found", "SupJav 未提供可用播放线路，请打开官网确认");
+    }
+    var tvMedia = mediaAddress(page.url, tv.dataLink);
+    if (tvMedia !== "") return mediaResult(tvMedia, page.url);
     var tvid = reverseString(trimStringSafe(tv.dataLink));
     if (tvid === "") throw SourceError("parse_error", "SupJav 播放器标识无效");
     var lkURL = LK_BASE + "/supjav.php?c=" + encodeURIComponent(tvid);
@@ -500,16 +534,7 @@ defineSource({
       mediaUrl = "";
     }
     if (!/^https?:\/\//i.test(mediaUrl)) throw SourceError("parse_error", "SupJav 播放地址无效");
-    allowHostOf(mediaUrl);
-    return {
-      url: mediaUrl,
-      headers: {
-        "Referer": playerURL,
-        "User-Agent": BROWSER_UA,
-        "Accept": "*/*"
-      },
-      format: /\.mp4(?:[?#]|$)/i.test(mediaUrl) ? "mp4" : "hls"
-    };
+    return mediaResult(mediaUrl, playerURL);
   }
 });
 

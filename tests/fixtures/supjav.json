@@ -83,9 +83,79 @@
         "Content-Type": "text/html; charset=utf-8"
       },
       "body": "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body><div id=\"challenge-platform\"></div><script>window._cf_chl_opt={};</script></body></html>"
+    },
+    {
+      "url": "https://supjav.com/zh/web-only.html",
+      "status": 200,
+      "body": "<meta property=\"og:title\" content=\"Synthetic title\"><div class=\"btnst\"><a data-link=\"evs-token\">EVS</a><a data-link=\"vas-token\">VAS</a><a data-link=\"st-token\">ST</a><a data-link=\"voe-token\">VOE</a><a data-link=\"luc-token\">LUC</a></div>"
+    },
+    {
+      "url": "https://supjav.com/zh/nested-tv.html",
+      "status": 200,
+      "body": "<div class='btnst'><div><a data-link='evs-token'>EVS</a></div><div><button data-player='TV' data-url='654321'><span>Play</span></button></div></div>"
+    },
+    {
+      "url": "https://supjav.com/zh/direct.html",
+      "status": 200,
+      "body": "<div class=\"btnst\"><a data-url=\"https://cdn.supjav.example/sample.mp4\">Direct</a></div>"
+    },
+    {
+      "url": "https://supjav.com/zh/changed.html",
+      "status": 200,
+      "body": "<div class=\"btnst\"><div data-layout=\"new\"></div></div>"
+    },
+    {
+      "url": "https://supjav.com/zh/empty.html",
+      "status": 200,
+      "body": "<meta property=\"og:title\" content=\"Synthetic unavailable title\">"
+    },
+    {
+      "url": "https://supjav.com/zh/challenge.html",
+      "status": 403,
+      "body": "<title>Just a moment...</title>"
     }
   ],
   "tests": [
+    {
+      "action": "resolve",
+      "name": "reports the observed non-TV web players",
+      "params": {"drama": {"dramaId": "web-only"}},
+      "expectError": true,
+      "expectCode": "web_player_required"
+    },
+    {
+      "action": "resolve",
+      "name": "finds a TV button after a nested sibling",
+      "params": {"drama": {"dramaId": "nested-tv"}},
+      "assert": "if(data.format !== 'hls' || !data.url.endsWith('master.m3u8')) throw new Error('nested TV playback missing');"
+    },
+    {
+      "action": "resolve",
+      "name": "uses a direct official media link when there is no TV button",
+      "params": {"drama": {"dramaId": "direct"}},
+      "assert": "if(data.format !== 'mp4' || data.headers.Referer !== 'https://supjav.com/zh/direct.html') throw new Error('direct route missing');"
+    },
+    {
+      "action": "resolve",
+      "name": "reports a changed player container separately",
+      "params": {"drama": {"dramaId": "changed"}},
+      "expectError": true,
+      "expectCode": "upstream_changed"
+    },
+    {
+      "action": "resolve",
+      "name": "reports a detail without a player",
+      "params": {"drama": {"dramaId": "empty"}},
+      "expectError": true,
+      "expectCode": "not_found"
+    },
+    {
+      "action": "resolve",
+      "name": "keeps the challenge error when verification has expired",
+      "params": {"drama": {"dramaId": "challenge"}},
+      "expectError": true,
+      "expectCode": "challenge_required"
+    },
     {
       "action": "categories",
       "name": "returns home and popular categories",
