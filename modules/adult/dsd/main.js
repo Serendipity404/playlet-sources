@@ -1,4 +1,4 @@
-var DS_BASE = "http://www.dsd.com.se";
+var DS_BASE = "https://www.dsd.com.se";
 var DS_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
 function dsTrim(value) {
@@ -372,7 +372,6 @@ defineSource({
     if (sid < 1) sid = 1;
     if (nid < 1) nid = 1;
     var pageUrl = DS_BASE + "/index.php/vod/play/id/" + id + "/sid/" + sid + "/nid/" + nid + ".html";
-    if (typeof chapter.pageUrl === "string" && chapter.pageUrl.indexOf(DS_BASE) === 0) pageUrl = chapter.pageUrl;
     var playerUrl = DS_BASE + "/index.php/vod/player/id/" + id + "/sid/" + sid + "/nid/" + nid + ".html";
     var html = dsGet(playerUrl, pageUrl);
     var cfg = dsPlayerConfig(html);
